@@ -143,17 +143,24 @@ async function srcFxRef(){
   if(r.JPY)setPx(INST[4],r.JPY,t,'ref');
   if(r.EGP)setPx(INST[5],r.EGP,t,'ref');
 }
+function pickLast(s){
+  if(!s||!s.close)return null;
+  let px=null,t=null;
+  for(let i=0;i<s.close.length;i++){const v=s.close[i];if(v==null)continue;const tt=s.timestamp?s.timestamp[i]:null;if(px===null||(tt&&t&&tt>=t)){px=v;t=tt||t}}
+  return px===null?null:{px:px,t:t};
+}
 async function srcRelay(){
   const d=await relayGet(liveURL);
-  const oil=d['CL=F'];
-  if(oil&&oil.close){
-    let px=null,t=null;
-    for(let i=0;i<oil.close.length;i++){const v=oil.close[i];if(v==null)continue;const tt=oil.timestamp?oil.timestamp[i]:null;if(px===null||(tt&&t&&tt>=t)){px=v;t=tt||t}}
-    if(px!==null)setPx(INST[1],px,t,'yahoo');
+  for(const it of INST){
+    if(it.k==='usdegp'||it.k==='gold')continue;
+    const p=pickLast(d[it.y]);
+    if(p)setPx(it,p.px,p.t,'yahoo');
   }
 }
 async function refresh(){
-  const res=await Promise.allSettled([srcGold(),srcFxRef(),srcRelay()]);
+  const first=await Promise.allSettled([srcGold(),srcFxRef()]);
+  const rel=await Promise.allSettled([srcRelay()]);
+  const res=first.concat(rel);
   const ok=res.filter(r=>r.status==='fulfilled').length;
   LIVE_OK=ok>0;fails=ok===0?fails+1:0;
   const w=document.getElementById('warn');
