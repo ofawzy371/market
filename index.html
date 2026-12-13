@@ -15,6 +15,7 @@ h1{margin:0;font-size:19px;font-weight:700}
 .pill{background:rgba(255,255,255,.16);border-radius:20px;padding:3px 10px;font-size:11.5px}
 .dot{width:8px;height:8px;border-radius:50%;background:#43d17a;display:inline-block;margin-left:4px}
 .dot.off{background:#f0a03c}
+.dot.partial{background:#f0a03c}
 .dot.bad{background:#e35b4f}
 .warn{margin:10px 12px 0;background:#fff3d6;border:1px solid #f0d79a;color:#6b4a05;border-radius:10px;padding:9px 12px;font-size:12.5px;display:none}
 main{padding:10px 12px 26px}
@@ -69,7 +70,7 @@ main{padding:10px 12px 26px}
 <script src="data.js"></script>
 <script>const EMBED=window.EMBED;
 const INST=[
- {k:'gold',   y:'GC=F',     ar:'الذهب',              sub:'سبوت XAU/USD',   dec:1, tz:'UTC', tzl:'GMT'},
+ {k:'gold',   y:'GC=F',     ar:'الذهب',              sub:'سبوت XAU/USD',   sym:'المستويات من GC=F', dec:1, tz:'UTC', tzl:'GMT'},
  {k:'oil',    y:'CL=F',     ar:'البترول (غرب تكساس)', sub:'خام WTI (CL)',    dec:2, tz:'America/New_York', tzl:'EST'},
  {k:'eurusd', y:'EURUSD=X', ar:'يورو / دولار',        sub:'EUR/USD',        dec:4, tz:'UTC', tzl:'GMT'},
  {k:'gbpusd', y:'GBPUSD=X', ar:'استرليني / دولار',    sub:'GBP/USD',        dec:4, tz:'UTC', tzl:'GMT'},
@@ -218,7 +219,7 @@ function card(it){
     '<div class="box sell"><div class="h"><div>سيناريو البيع</div><span>'+n(lv.sell.lvl,it.dec)+'</span></div>'+
     '<div class="l">الشرط: <b>'+lv.sell.cond+'</b>'+distTxt(px,lv.sell.lvl)+'</div><div class="i">يتبطل لو: '+lv.sell.inv+'</div></div>'
     :'<div class="box"><div class="l">بيانات المؤشرات مش مكتملة.</div></div>';
-  return '<div class="card"><div class="top"><div><div class="name">'+it.ar+'</div><div class="sym">'+it.sub+' · '+it.y+'</div></div>'+
+  return '<div class="card"><div class="top"><div><div class="name">'+it.ar+'</div><div class="sym">'+it.sub+' · '+(it.sym||it.y)+'</div></div>'+
     '<div class="px"><div class="big">'+n(px,it.dec)+'</div><div class="chg '+(up?'up':'dn')+'">'+pc(ch)+'</div><div class="chgl">عن إغلاق آخر جلسة</div></div></div>'+
     '<div class="meta"><span class="chip">نطاق آخر جلسة <b>'+n(it.lo,it.dec)+' – '+n(it.hi,it.dec)+'</b></span>'+
     (lv?'<span class="chip">متوسط ٢٠٠ يوم <b>'+n(lv.s200,it.dec)+'</b></span>':'')+
@@ -234,8 +235,10 @@ function tickAge(){
   const sec=newestTick?Math.round(Date.now()/1000-newestTick):null;
   el.textContent=sec==null?'—':ageTxt(sec);
   const fresh=sec!=null&&sec<20*60;
-  dot.className='dot '+(fresh?'':'off');
-  st.textContent=fresh?'أسعار محدثة':(LIVE_OK?'السوق مقفول':'التحديث واقف');
+  const liveN=INST.filter(i=>i.src==='gold'||i.src==='yahoo').length;
+  const partial=fresh&&liveN<INST.length;
+  dot.className='dot '+(fresh?(partial?'partial':''):'off');
+  st.textContent=fresh?(partial?'أسعار محدثة جزئياً ('+liveN+' من '+INST.length+')':'أسعار محدثة'):(LIVE_OK?'السوق مقفول':'التحديث واقف');
 }
 (function(){
   render();tickAge();
