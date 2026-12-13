@@ -25,6 +25,7 @@ main{padding:10px 12px 26px}
 .px{text-align:left}
 .big{font-size:22px;font-weight:700;direction:ltr;letter-spacing:.2px}
 .chg{font-size:12.5px;font-weight:700;direction:ltr}
+.chgl{font-size:9px;color:#7b8b9a;text-align:left}
 .up{color:#1a7f4b}.dn{color:#b3261e}
 .meta{display:flex;flex-wrap:wrap;gap:5px;margin-top:7px}
 .chip{background:#f1f5f8;color:#3c4c5a;border-radius:7px;padding:3px 8px;font-size:11px}
@@ -63,12 +64,12 @@ main{padding:10px 12px 26px}
 <div class="warn" id="warn"></div>
 <main id="app"><div class="loading">بجيب الأرقام…</div></main>
 <div class="foot">
-  <b>مهم:</b> الأرقام دي أسعار عامة متأخرة (حوالي ١٥ دقيقة) من Yahoo Finance عن طريق وسيط عام، مش أسعار بروكر MT5 بتاعك ولا الـ bid/ask اللي بتتداول عليه. الذهب عقود كومكس والزيت خام WTI، فممكن يفرقوا عن رموز بروكرك. الصفحة بتوصف المؤشرات والمستويات والشروط، مش توصية بالشراء أو البيع، وأي صفقة ممكن تخسر.
+  <b>مهم:</b> مصادر الأرقام مكتوبة على كل كارت مع وقتها: الذهب سبوت لحظي من gold-api، والعملات سعر مرجعي يومي من exchangerate-api (مش لحظي)، والبترول من Yahoo عبر وسيط عام ومتأخر حوالي ربع ساعة. دي أسعار عامة، مش أسعار بروكر MT5 بتاعك ولا الـ bid/ask اللي بتتداول عليه. الصفحة بتوصف المؤشرات والمستويات والشروط، مش توصية بالشراء أو البيع، وأي صفقة ممكن تخسر.
 </div>
 <script src="data.js"></script>
 <script>const EMBED=window.EMBED;
 const INST=[
- {k:'gold',   y:'GC=F',     ar:'الذهب',              sub:'عقود كومكس (GC)', dec:1, tz:'America/New_York', tzl:'EST'},
+ {k:'gold',   y:'GC=F',     ar:'الذهب',              sub:'سبوت XAU/USD',   dec:1, tz:'UTC', tzl:'GMT'},
  {k:'oil',    y:'CL=F',     ar:'البترول (غرب تكساس)', sub:'خام WTI (CL)',    dec:2, tz:'America/New_York', tzl:'EST'},
  {k:'eurusd', y:'EURUSD=X', ar:'يورو / دولار',        sub:'EUR/USD',        dec:4, tz:'UTC', tzl:'GMT'},
  {k:'gbpusd', y:'GBPUSD=X', ar:'استرليني / دولار',    sub:'GBP/USD',        dec:4, tz:'UTC', tzl:'GMT'},
@@ -84,16 +85,18 @@ const YQ='https://query1.finance.yahoo.com/v8/finance/spark?symbols='+SYMS;
 const liveURL=YQ+'&range=1d&interval=5m';
 const dailyURL=YQ+'&range=2y&interval=1d';
 const hourURL=YQ+'&range=60d&interval=60m';
+const GOLD='https://api.gold-api.com/price/XAU';
+const FXREF='https://open.er-api.com/v6/latest/USD';
 const cairoHour=()=>+new Intl.DateTimeFormat('en-GB',{timeZone:'Africa/Cairo',hour:'2-digit',hour12:false}).format(new Date());
-const cairoTime=d=>new Intl.DateTimeFormat('ar-EG-u-nu-latn',{timeZone:'Africa/Cairo',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}).format(d);
+const cairoTime=d=>new Intl.DateTimeFormat('en-GB',{timeZone:'Africa/Cairo',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false}).format(d).replace(',','');
 const feedTime=(d,tz)=>{try{return new Intl.DateTimeFormat('en-GB',{timeZone:tz,day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false}).format(d)}catch(e){return ''}};
 const n=(x,d)=>Number(x).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
 const pc=x=>(x>=0?'+':'')+x.toFixed(2)+'%';
 const hm=h=>String((h+24)%24).padStart(2,'0')+':00';
 const today=()=>new Date().toLocaleDateString('en-CA',{timeZone:'Africa/Cairo'});
 
-let D={},H={},LIVE_OK=false,lastOK=0,fails=0,busyLoad=false,histDay=EMBED.day,newestTick=0;
-for(const it of INST){const e=EMBED.inst[it.k]||{};it.px=e.px;it.chg=e.chg;it.hi=e.hi;it.lo=e.lo;it.t=e.t;it.c=e.c;it.sd=e.sd||'';it.live=false}
+let H={},LIVE_OK=false,fails=0,busyLoad=false,histDay=EMBED.day,newestTick=0;
+for(const it of INST){const e=EMBED.inst[it.k]||{};it.px=e.px;it.chg=e.chg;it.hi=e.hi;it.lo=e.lo;it.t=e.t;it.c=e.c;it.sd=e.sd||'';it.base=(e.c&&e.c.length)?e.c[e.c.length-1]:e.px;it.src='';}
 for(const it of INST){if(EMBED.prof&&EMBED.prof[it.k])H[it.k]=EMBED.prof[it.k];if(it.t&&it.t>newestTick)newestTick=it.t}
 
 function sma(a,p){if(!a||a.length<p)return null;let s=0;for(let i=a.length-p;i<a.length;i++)s+=a[i];return s/p}
@@ -113,16 +116,64 @@ function profile(series){
   return{busy:rows.slice(0,2).map(r=>r.h),quiet:rows.slice(-2).map(r=>r.h).sort((a,b)=>a-b)};
 }
 async function jget(u){
-  for(const r of RELAYS){
-    try{
-      const ctl=new AbortController();const to=setTimeout(()=>ctl.abort(),15000);
-      const res=await fetch(r(u),{cache:'no-store',signal:ctl.signal});clearTimeout(to);
-      if(res.ok)return await res.json();
-    }catch(e){}
-  }
+  const ctl=new AbortController();const to=setTimeout(()=>ctl.abort(),12000);
+  try{const r=await fetch(u,{cache:'no-store',signal:ctl.signal});clearTimeout(to);if(!r.ok)throw new Error('http '+r.status);return await r.json()}
+  finally{clearTimeout(to)}
+}
+async function relayGet(u){
+  for(const r of RELAYS){try{return await jget(r(u))}catch(e){}}
   throw new Error('relay');
 }
-
+function setPx(it,px,t,src){
+  if(!px||!isFinite(px))return;
+  it.px=px;it.t=t||it.t;it.src=src;
+  if(it.base)it.chg=(px-it.base)/it.base*100;
+  if(t&&t>newestTick)newestTick=t;
+}
+async function srcGold(){
+  const d=await jget(GOLD);
+  const t=d.updatedAt?Math.round(new Date(d.updatedAt).getTime()/1000):Math.round(Date.now()/1000);
+  setPx(INST[0],d.price,t,'gold');
+}
+async function srcFxRef(){
+  const d=await jget(FXREF);const r=d.rates||{};
+  const t=d.time_last_update_unix?d.time_last_update_unix:null;
+  if(r.EUR)setPx(INST[2],1/r.EUR,t,'ref');
+  if(r.GBP)setPx(INST[3],1/r.GBP,t,'ref');
+  if(r.JPY)setPx(INST[4],r.JPY,t,'ref');
+  if(r.EGP)setPx(INST[5],r.EGP,t,'ref');
+}
+async function srcRelay(){
+  const d=await relayGet(liveURL);
+  const oil=d['CL=F'];
+  if(oil&&oil.close){
+    let px=null,t=null;
+    for(let i=0;i<oil.close.length;i++){const v=oil.close[i];if(v==null)continue;const tt=oil.timestamp?oil.timestamp[i]:null;if(px===null||(tt&&t&&tt>=t)){px=v;t=tt||t}}
+    if(px!==null)setPx(INST[1],px,t,'yahoo');
+  }
+}
+async function refresh(){
+  const res=await Promise.allSettled([srcGold(),srcFxRef(),srcRelay()]);
+  const ok=res.filter(r=>r.status==='fulfilled').length;
+  LIVE_OK=ok>0;fails=ok===0?fails+1:0;
+  const w=document.getElementById('warn');
+  if(ok===0){w.style.display='block';w.textContent='مش قادر أجيب تحديث دلوقتي. اللي تحت من آخر بيانات وصلت'+(histDay?' ('+histDay+')':'')+'.';}
+  else w.style.display='none';
+  render();tickAge();
+}
+async function loadHist(){
+  if(busyLoad)return;busyLoad=true;
+  try{
+    const d=await relayGet(dailyURL()),h=await relayGet(hourURL());
+    for(const it of INST){
+      const s=d[it.y];
+      if(s&&s.close){const c=[];for(let i=0;i<s.close.length;i++){if(s.close[i]!=null)c.push(s.close[i])}if(c.length>210){it.c=c;it.base=c[c.length-1]}}
+      const hs=h[it.y];if(hs&&hs.close){const p=profile({ts:hs.timestamp,close:hs.close});if(p)H[it.k]=p}
+    }
+    histDay=today();render();
+  }catch(e){}
+  busyLoad=false;
+}
 function levels(it){
   const c=it.c;if(!c||c.length<210)return null;
   const s20=sma(c,20),s50=sma(c,50),s200=sma(c,200),r=rsi(c,14),am=avgMove(c,14),ex=extremes(c,20);
@@ -139,6 +190,13 @@ function levels(it){
   return{s200:s200,r:r,buy:buy,sell:sell};
 }
 function distTxt(px,v){if(!px||!v)return '';const d=(v-px)/px*100;return '<span style="color:#5b6b7a;font-weight:400"> · '+(d>=0?'فوق السعر بـ':'تحت السعر بـ')+' '+Math.abs(d).toFixed(2)+'%</span>'}
+function srcTxt(it){
+  const t=it.t?new Date(it.t*1000):null;
+  if(it.src==='gold')return 'المصدر: gold-api.com · سعر سبوت لحظي · <span>'+cairoTime(t)+'</span> القاهرة';
+  if(it.src==='ref')return 'المصدر: exchangerate-api · سعر مرجعي يومي مش لحظي · <span>'+cairoTime(t)+'</span> القاهرة';
+  if(it.src==='yahoo')return 'المصدر: Yahoo عبر وسيط · <span>'+cairoTime(t)+'</span> القاهرة (<span>'+feedTime(t,it.tz)+' '+it.tzl+'</span>) · متأخر ~١٥ دقيقة';
+  return 'الأرقام دي من آخر جلسة متاحة (<span>'+(it.sd||'—')+'</span>) · مش قادر أجيب سعر أحدث دلوقتي';
+}
 function card(it){
   const lv=levels(it),px=it.px,ch=it.chg,up=ch>=0;
   const prof=H[it.k],nowH=cairoHour();
@@ -147,10 +205,6 @@ function card(it){
   const inBusy=prof?prof.busy.some(h=>h===nowH):false;
   let rsi='';
   if(lv&&lv.r!=null)rsi=lv.r>70?'<span class="chip ob">تشبع شرائي RSI <b>'+lv.r.toFixed(0)+'</b></span>':lv.r<30?'<span class="chip os">تشبع بيعي RSI <b>'+lv.r.toFixed(0)+'</b></span>':'<span class="chip">RSI <b>'+lv.r.toFixed(0)+'</b></span>';
-  const t=it.t?new Date(it.t*1000):null;
-  const srcTxt=it.live
-    ? 'السعر من المصدر: <span>'+cairoTime(t)+'</span> القاهرة (<span>'+feedTime(t,it.tz)+' '+it.tzl+'</span>) · متأخر ~١٥ دقيقة'
-    : 'الأرقام دي من آخر جلسة متاحة (<span>'+(it.sd||'—')+'</span>) · الصفحة مش قادرة تجيب سعر أحدث دلوقتي';
   const boxes=lv?
     '<div class="box buy"><div class="h"><div>سيناريو الشراء</div><span>'+n(lv.buy.lvl,it.dec)+'</span></div>'+
     '<div class="l">الشرط: <b>'+lv.buy.cond+'</b>'+distTxt(px,lv.buy.lvl)+'</div><div class="i">يتبطل لو: '+lv.buy.inv+'</div></div>'+
@@ -158,13 +212,13 @@ function card(it){
     '<div class="l">الشرط: <b>'+lv.sell.cond+'</b>'+distTxt(px,lv.sell.lvl)+'</div><div class="i">يتبطل لو: '+lv.sell.inv+'</div></div>'
     :'<div class="box"><div class="l">بيانات المؤشرات مش مكتملة.</div></div>';
   return '<div class="card"><div class="top"><div><div class="name">'+it.ar+'</div><div class="sym">'+it.sub+' · '+it.y+'</div></div>'+
-    '<div class="px"><div class="big">'+n(px,it.dec)+'</div><div class="chg '+(up?'up':'dn')+'">'+pc(ch)+'</div></div></div>'+
+    '<div class="px"><div class="big">'+n(px,it.dec)+'</div><div class="chg '+(up?'up':'dn')+'">'+pc(ch)+'</div><div class="chgl">عن إغلاق آخر جلسة</div></div></div>'+
     '<div class="meta"><span class="chip">نطاق آخر جلسة <b>'+n(it.lo,it.dec)+' – '+n(it.hi,it.dec)+'</b></span>'+
     (lv?'<span class="chip">متوسط ٢٠٠ يوم <b>'+n(lv.s200,it.dec)+'</b></span>':'')+
     (lv?'<span class="chip">'+(px>lv.s200?'اتجاه صاعد':'اتجاه هابط')+'</span>':'')+rsi+
     (inBusy?'<span class="chip hot">دلوقتي وقت نشاط</span>':'')+'</div>'+boxes+
     '<div class="win"><b>أفضل وقت:</b> '+busy+' بتوقيت القاهرة · <b>أهدأ وقت:</b> '+quiet+' — مش وقت دخول</div>'+
-    '<div class="src">'+srcTxt+'</div></div>';
+    '<div class="src">'+srcTxt(it)+'</div></div>';
 }
 function render(){document.getElementById('app').innerHTML=INST.map(card).join('')}
 function ageTxt(s){if(s<60)return 'قبل ثواني';if(s<3600)return 'قبل '+Math.round(s/60)+' دقيقة';if(s<86400)return 'قبل '+Math.round(s/3600)+' ساعة';return 'قبل '+Math.round(s/86400)+' يوم'}
@@ -174,52 +228,7 @@ function tickAge(){
   el.textContent=sec==null?'—':ageTxt(sec);
   const fresh=sec!=null&&sec<20*60;
   dot.className='dot '+(fresh?'':'off');
-  st.textContent=fresh?'السوق شغال':(LIVE_OK?'السوق مقفول':(fails>=2?'التحديث واقف':'جاري التحديث…'));
-}
-async function refresh(){
-  try{
-    const d=await jget(liveURL());
-    for(const it of INST){
-      const s=d[it.y];if(!s)continue;
-      let px=null,t=null,hi=-Infinity,lo=Infinity;
-      const cl=s.close||[];
-      for(let i=0;i<cl.length;i++){
-        const v=cl[i];if(v==null)continue;
-        const tt=s.timestamp?s.timestamp[i]:null;
-        if(px===null||(tt&&t&&tt>=t)){px=v;t=tt||t}
-        if(v>hi)hi=v;if(v<lo)lo=v;
-      }
-      if(px===null)continue;
-      const prev=s.previousClose||s.chartPreviousClose||px;
-      it.px=px;it.t=t;it.hi=hi;it.lo=lo;it.chg=prev?((px-prev)/prev*100):(s.fulldayChangePercent||0);it.live=true;
-      if(t&&t>newestTick)newestTick=t;
-    }
-    LIVE_OK=true;lastOK=Date.now();fails=0;
-    document.getElementById('warn').style.display='none';
-    render();tickAge();
-  }catch(e){
-    fails++;
-    if(fails>=2){
-      const w=document.getElementById('warn');w.style.display='block';
-      w.textContent='مش قادر أجيب سعر محدّث دلوقتي (الوسيط العام مش مستجيب). المستويات والأرقام اللي تحت محسوبة من آخر بيانات وصلت'+(histDay?' ('+histDay+')':'')+'.';
-      document.getElementById('dot').className='dot bad';
-    }
-    tickAge();
-  }
-}
-async function loadHist(){
-  if(busyLoad)return;busyLoad=true;
-  try{
-    const d=await jget(dailyURL()),h=await jget(hourURL());
-    for(const it of INST){
-      const s=d[it.y];
-      if(s&&s.close){const c=[];for(let i=0;i<s.close.length;i++){if(s.close[i]!=null)c.push(s.close[i])}if(c.length>210){it.c=c;histSrc='محدّثة'}}
-      const hs=h[it.y];if(hs&&hs.close){const p=profile({ts:hs.timestamp,close:hs.close});if(p)H[it.k]=p}
-    }
-    histDay=today();
-    render();
-  }catch(e){}
-  busyLoad=false;
+  st.textContent=fresh?'أسعار محدثة':(LIVE_OK?'السوق مقفول':'التحديث واقف');
 }
 (function(){
   render();tickAge();
