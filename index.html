@@ -70,7 +70,7 @@ main{padding:10px 12px 26px}
 <script src="data.js"></script>
 <script>const EMBED=window.EMBED;
 const INST=[
- {k:'gold',   y:'GC=F',     ar:'الذهب',              sub:'سبوت XAU/USD',   sym:'المستويات على السبوت', dec:1, tz:'UTC', tzl:'GMT'},
+ {k:'gold',   y:'GC=F',     ar:'الذهب',              sub:'سبوت XAU/USD',   sym:'المستويات معدولة من الكومكس', dec:1, tz:'UTC', tzl:'GMT'},
  {k:'oil',    y:'CL=F',     ar:'البترول (غرب تكساس)', sub:'خام WTI (CL)',    dec:2, tz:'America/New_York', tzl:'EST'},
  {k:'eurusd', y:'EURUSD=X', ar:'يورو / دولار',        sub:'EUR/USD',        dec:4, tz:'UTC', tzl:'GMT'},
  {k:'gbpusd', y:'GBPUSD=X', ar:'استرليني / دولار',    sub:'GBP/USD',        dec:4, tz:'UTC', tzl:'GMT'},
@@ -97,11 +97,11 @@ const hm=h=>String((h+24)%24).padStart(2,'0')+':00';
 const today=()=>new Date().toLocaleDateString('en-CA',{timeZone:'Africa/Cairo'});
 
 let H={},LIVE_OK=false,fails=0,busyLoad=false,histDay=EMBED.day,newestTick=0;
-let GOLD_RAW=null,GOLD_BASIS=null;
+let GOLD_RAW=null,GOLD_BASIS=null,GOLD_BT='';
 for(const it of INST){const e=EMBED.inst[it.k]||{};it.px=e.px;it.chg=e.chg;it.hi=e.hi;it.lo=e.lo;it.t=e.t;it.c=e.c;it.sd=e.sd||'';it.base=(e.c&&e.c.length)?e.c[e.c.length-1]:e.px;it.src='';}
 for(const it of INST){if(EMBED.prof&&EMBED.prof[it.k])H[it.k]=EMBED.prof[it.k];if(it.t&&it.t>newestTick)newestTick=it.t}
 let GOLD_HI=null,GOLD_LO=null;
-(function(){const g=INST[0],e=EMBED.inst.gold||{};GOLD_RAW=(g.c||[]).slice();GOLD_HI=g.hi;GOLD_LO=g.lo;GOLD_BASIS=(typeof e.b0==='number')?e.b0:null;})();
+(function(){const g=INST[0],e=EMBED.inst.gold||{};GOLD_RAW=(g.c||[]).slice();GOLD_HI=g.hi;GOLD_LO=g.lo;GOLD_BASIS=(typeof e.b0==='number')?e.b0:null;GOLD_BT=e.bt||'';})();
 function applyGoldBasis(){
   const g=INST[0];if(!GOLD_RAW||!GOLD_RAW.length)return;
   const b=GOLD_BASIS||0;
@@ -214,7 +214,7 @@ function levels(it){
 function distTxt(px,v){if(!px||!v)return '';const d=(v-px)/px*100;return '<span style="color:#5b6b7a;font-weight:400"> · '+(d>=0?'فوق السعر بـ':'تحت السعر بـ')+' '+Math.abs(d).toFixed(2)+'%</span>'}
 function srcTxt(it){
   const t=it.t?new Date(it.t*1000):null;
-  if(it.src==='gold')return 'المصدر: gold-api.com · سعر سبوت XAU/USD لحظي · المستويات والمؤشرات على السبوت · <span>'+cairoTime(t)+'</span> القاهرة';
+  if(it.src==='gold')return 'المصدر: gold-api · السعر سبوت لحظي · المستويات والمتوسطات وRSI من تاريخ عقود الكومكس معدول بفرق <b dir="ltr">'+n(it._b==null?0:it._b,2)+'</b> دولار اتقاس '+GOLD_BT+' القاهرة · تقديرات مكافئة للسبوت مش تاريخ سبوت مقاس';
   if(it.src==='ref')return 'المصدر: exchangerate-api · سعر مرجعي يومي مش لحظي · <span>'+cairoTime(t)+'</span> القاهرة';
   if(it.src==='yahoo')return 'المصدر: Yahoo عبر وسيط · <span>'+cairoTime(t)+'</span> القاهرة (<span>'+feedTime(t,it.tz)+' '+it.tzl+'</span>) · متأخر ~١٥ دقيقة';
   return 'الأرقام دي من آخر جلسة متاحة (<span>'+(it.sd||'—')+'</span>) · مش قادر أجيب سعر أحدث دلوقتي';
