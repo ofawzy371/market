@@ -97,15 +97,14 @@ const hm=h=>String((h+24)%24).padStart(2,'0')+':00';
 const today=()=>new Date().toLocaleDateString('en-CA',{timeZone:'Africa/Cairo'});
 
 let H={},LIVE_OK=false,fails=0,busyLoad=false,histDay=EMBED.day,newestTick=0;
-let GOLD_RAW=null,GOLD_FUT=null,GOLD_BASIS=null;
+let GOLD_RAW=null,GOLD_BASIS=null;
 for(const it of INST){const e=EMBED.inst[it.k]||{};it.px=e.px;it.chg=e.chg;it.hi=e.hi;it.lo=e.lo;it.t=e.t;it.c=e.c;it.sd=e.sd||'';it.base=(e.c&&e.c.length)?e.c[e.c.length-1]:e.px;it.src='';}
 for(const it of INST){if(EMBED.prof&&EMBED.prof[it.k])H[it.k]=EMBED.prof[it.k];if(it.t&&it.t>newestTick)newestTick=it.t}
 let GOLD_HI=null,GOLD_LO=null;
 (function(){const g=INST[0],e=EMBED.inst.gold||{};GOLD_RAW=(g.c||[]).slice();GOLD_HI=g.hi;GOLD_LO=g.lo;GOLD_BASIS=(typeof e.b0==='number')?e.b0:null;})();
 function applyGoldBasis(){
   const g=INST[0];if(!GOLD_RAW||!GOLD_RAW.length)return;
-  let b=GOLD_BASIS||0;
-  if(GOLD_FUT&&g.px)b=g.px-GOLD_FUT;
+  const b=GOLD_BASIS||0;
   g.c=GOLD_RAW.map(x=>x+b);
   g.base=(GOLD_RAW.length>1?GOLD_RAW[GOLD_RAW.length-2]:GOLD_RAW[GOLD_RAW.length-1])+b;
   if(g.px)g.chg=(g.px-g.base)/g.base*100;
@@ -166,8 +165,6 @@ function pickLast(s){
 }
 async function srcRelay(){
   const d=await relayGet(liveURL);
-  const gp=pickLast(d[INST[0].y]);
-  if(gp)GOLD_FUT=gp.px;
   for(const it of INST){
     if(it.k==='usdegp'||it.k==='gold')continue;
     const p=pickLast(d[it.y]);
