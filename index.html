@@ -4,6 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0f3d5c">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="متابعة السوق">
 <title>متابعة السوق — ذهب وبترول وعملات</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -100,6 +107,12 @@ main{padding:10px 12px 26px}
 .cwarn.on{display:block}
 .specs{margin-top:8px;font-size:11px;color:#5b6b7a;line-height:1.7}
 .specs b{direction:ltr;unicode-bidi:isolate;color:#33424f}
+.instbar{display:flex;gap:8px;align-items:center;justify-content:space-between;background:#0f3d5c;color:#fff;padding:9px 12px;font-size:12.5px}
+.instbar[hidden]{display:none}
+.instbar button{background:#e9d5a6;color:#0f3d5c;border:none;border-radius:8px;padding:7px 12px;font-family:inherit;font-weight:700;font-size:12.5px}
+.updbar{position:fixed;left:10px;right:10px;bottom:10px;z-index:30;display:flex;gap:8px;align-items:center;justify-content:space-between;background:#16202a;color:#fff;padding:9px 12px;border-radius:11px;font-size:12.5px;box-shadow:0 4px 16px rgba(0,0,0,.28)}
+.updbar[hidden]{display:none}
+.updbar button{background:#e9d5a6;color:#16202a;border:none;border-radius:8px;padding:7px 12px;font-family:inherit;font-weight:700;font-size:12.5px}
 .loading{text-align:center;color:#5b6b7a;font-size:13px;padding:26px 0}
 </style>
 </head>
@@ -117,6 +130,7 @@ main{padding:10px 12px 26px}
     <a class="pill lnk" href="#calc">حاسبة اللوت</a>
   </div>
 </header>
+<div class="instbar" id="instbar" hidden><span>تقدر تثبّت الصفحة كتطبيق على الموبايل</span><button type="button" id="instbtn">تثبيت التطبيق</button></div>
 <div class="warn" id="warn"></div>
 <main id="app"><div class="loading">بجيب الأرقام…</div></main>
 <section id="calc" class="card calcc">
@@ -143,7 +157,8 @@ main{padding:10px 12px 26px}
 <div class="foot">
   <b>مهم:</b> مصادر الأرقام مكتوبة على كل كارت مع وقتها: الذهب سبوت لحظي من gold-api، والعملات سعر مرجعي يومي من exchangerate-api (مش لحظي)، والبترول من Yahoo عبر وسيط عام ومتأخر حوالي ربع ساعة. دي أسعار عامة، مش أسعار بروكر MT5 بتاعك ولا الـ bid/ask اللي بتتداول عليه. الصفحة بتوصف المؤشرات والمستويات والشروط، مش توصية بالشراء أو البيع، وأي صفقة ممكن تخسر.
 </div>
-<script src="data.js"></script>
+<div class="updbar" id="updbar" hidden><span>في نسخة جديدة من الصفحة</span><button type="button" id="updbtn">تحديث</button></div>
+<script src="data.js?v=202612152023"></script>
 <script>const EMBED=window.EMBED;
 const INST=[
  {k:'gold',   y:'GC=F',     ar:'الذهب',              sub:'سبوت XAU/USD',   sym:'المستويات معدولة من الكومكس', dec:1, tz:'UTC', tzl:'GMT'},
@@ -256,7 +271,7 @@ async function refresh(){
   const ok=res.filter(r=>r.status==='fulfilled').length;
   LIVE_OK=ok>0;fails=ok===0?fails+1:0;
   const w=document.getElementById('warn');
-  if(ok===0){w.style.display='block';w.textContent='مش قادر أجيب تحديث دلوقتي. اللي تحت من آخر بيانات وصلت'+(histDay?' ('+histDay+')':'')+'.';}
+  if(ok===0){w.style.display='block';w.textContent='مش قادر أجيب تحديث دلوقتي. اللي تحت أرقام آخر بناء محفوظ'+(EMBED.built?' ('+EMBED.built+' القاهرة)':'')+'.';}
   else w.style.display='none';
   applyGoldBasis();
   render();tickAge();
@@ -387,6 +402,15 @@ function tickAge(){
 }
 (function(){
   render();tickAge();
+  if(window.OFFLINE){
+    var w=document.getElementById('warn');
+    var st0=document.getElementById('status'),dt0=document.getElementById('dot'),ag0=document.getElementById('age');
+    if(st0)st0.textContent='لقطة محفوظة';
+    if(dt0)dt0.className='dot off';
+    if(ag0)ag0.textContent=EMBED.built||'—';
+    if(w){w.style.display='block';w.innerHTML='دي نسخة محفوظة على الموبايل. الأرقام والمستويات اللي تحت من آخر قراءة اتبنت'+(EMBED.built?' ('+EMBED.built+' بتوقيت القاهرة)':'')+'، ومصادرها مكتوبة على كل كارت. الأسعار الحية محتاجة نت — افتح النسخة الأونلاين عشان تتحدّث. الحاسبة تحت شغالة أوفلاين.';}
+    return;
+  }
   refresh();
   if(EMBED.day!==today())loadHist();
   setInterval(refresh,60000);
@@ -519,6 +543,31 @@ function calcRiskBtns(){
   });
 }
 calcInit();
+
+/* ---- install prompt, service worker, update bar ---- */
+(function(){
+  var bar=document.getElementById('instbar'),btn=document.getElementById('instbtn'),upd=document.getElementById('updbar');
+  if(window.OFFLINE){if(bar)bar.hidden=true;if(upd)upd.hidden=true;return}
+  var standalone=(window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true;
+  var def=null;
+  window.addEventListener('beforeinstallprompt',function(e){
+    e.preventDefault();def=e;if(!standalone&&bar)bar.hidden=false;
+  });
+  window.addEventListener('appinstalled',function(){def=null;if(bar)bar.hidden=true});
+  if(btn)btn.addEventListener('click',function(){
+    if(!def)return;
+    def.prompt();
+    def.userChoice.then(function(){def=null;if(bar)bar.hidden=true});
+  });
+  if('serviceWorker' in navigator){
+    var had=!!navigator.serviceWorker.controller;
+    navigator.serviceWorker.addEventListener('controllerchange',function(){if(had&&upd)upd.hidden=false});
+    var reg=function(){navigator.serviceWorker.register('sw.js').catch(function(){})};
+    if(document.readyState==='complete')reg();else window.addEventListener('load',reg);
+  }
+  var ub=document.getElementById('updbtn');
+  if(ub)ub.addEventListener('click',function(){location.reload()});
+})();
 </script>
 </body>
 </html>
