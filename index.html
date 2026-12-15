@@ -121,7 +121,7 @@ const today=()=>new Date().toLocaleDateString('en-CA',{timeZone:'Africa/Cairo'})
 let H={},LIVE_OK=false,fails=0,busyLoad=false,histDay=EMBED.day,newestTick=0;
 let GOLD_RAW=null,GOLD_BASIS=null,GOLD_BT='';
 let FX={rates:null,t:null};
-for(const it of INST){const e=EMBED.inst[it.k]||{};it.px=e.px;it.chg=e.chg;it.hi=e.hi;it.lo=e.lo;it.t=e.t;it.c=e.c;it.sd=e.sd||'';it.base=(e.c&&e.c.length)?e.c[e.c.length-1]:e.px;it.src='';}
+for(const it of INST){const e=EMBED.inst[it.k]||{};it.px=e.px;it.chg=e.chg;it.hi=e.hi;it.lo=e.lo;it.t=e.t;it.c=e.c;it.sd=e.sd||'';it.base=(e.c&&e.c.length)?e.c[e.c.length-1]:e.px;it.src=it.k==='gold'?'gold':(e.t?'yahoo':'');}
 for(const it of INST){if(EMBED.prof&&EMBED.prof[it.k])H[it.k]=EMBED.prof[it.k];if(it.t&&it.t>newestTick)newestTick=it.t}
 let GOLD_HI=null,GOLD_LO=null;
 (function(){const g=INST[0],e=EMBED.inst.gold||{};GOLD_RAW=(g.c||[]).slice();GOLD_HI=g.hi;GOLD_LO=g.lo;GOLD_BASIS=(typeof e.b0==='number')?e.b0:null;GOLD_BT=e.bt||'';})();
@@ -179,7 +179,7 @@ async function srcFxRef(){
   if(r.EUR)setPx(INST[2],1/r.EUR,t,'ref');
   if(r.GBP)setPx(INST[3],1/r.GBP,t,'ref');
   if(r.JPY)setPx(INST[4],r.JPY,t,'ref');
-  if(r.EGP)setPx(INST[5],r.EGP,t,'ref');
+  if(r.EGP&&!INST[5].px)setPx(INST[5],r.EGP,t,'ref');
 }
 function pickLast(s){
   if(!s||!s.close)return null;
@@ -190,7 +190,7 @@ function pickLast(s){
 async function srcRelay(){
   const d=await relayGet(liveURL);
   for(const it of INST){
-    if(it.k==='usdegp'||it.k==='gold')continue;
+    if(it.k==='gold')continue;
     const p=pickLast(d[it.y]);
     if(p)setPx(it,p.px,p.t,'yahoo');
   }
@@ -277,35 +277,42 @@ function egyptCard(){
     return '<div class="g"><div class="k">'+x[0]+'</div><div class="v">'+n(Math.round(v),0)+'</div><div class="u">جنيه / جرام</div></div>'}).join('');
   const st=g.t?cairoTime(new Date(g.t*1000)):'—';
   const ft=u.t?cairoTime(new Date(u.t*1000)):'—';
-  const fsrc=u.src==='ref'?'سعر مرجعي يومي من exchangerate-api':(u.src==='yahoo'?'من Yahoo عبر وسيط، متأخر ~١٥ دقيقة':'من آخر بناء للصفحة (Yahoo)');
+  const fsrc=u.src==='yahoo'?'سعر Yahoo عبر وسيط، متأخر ~١٥ دقيقة':(u.src==='ref'?'سعر مرجعي يومي من exchangerate-api (الاحتياطي لما Yahoo يقع)':'من آخر بناء للصفحة (Yahoo)');
   return '<div class="egcard"><div class="eh"><div class="et">الذهب في مصر</div><div class="es">جنيه للجرام · بيتحدث مع الصفحة</div></div>'+
    '<div class="eg">'+tiles+'</div>'+
    '<div class="egcalc">الحساب: السبوت <b>'+n(spot,1)+'</b> دولار/أونصة (وقته <b>'+st+'</b> القاهرة) ÷ <b>31.1035</b> جرام × الدولار <b>'+n(fx,2)+'</b> جنيه — '+fsrc+'، وقته <b>'+ft+'</b> القاهرة.</div>'+
    '<div class="egnote">ده سعر المعدن محوّل بس: مش فيه مصنعية ولا دمغة ولا مكسب تاجر، وفي السوق المحلي الدولار بيتحسب أعلى شوية كمان، فسعر الجرام في المحلات هيبقى أعلى من الأرقام دي.</div>'+
-   '<div class="src">السبوت بيتحدث مع الصفحة كل دقيقة، وسعر الدولار بيتغير لما مصدره يحدّثه (مرة في اليوم) — الوقتين مكتوبين فوق.</div></div>';
+   '<div class="src">السبوت وسعر الدولار الاتنين بيتحدثوا مع الصفحة كل دقيقة، والوقتين مكتوبين فوق. نفس سعر الدولار ده هو اللي في تقرير الـ PDF، فالجرام بيطلع واحد في الاتنين.</div></div>';
 }
 const EG_FX=[['دولار أمريكي','USD'],['يورو','EUR'],['استرليني','GBP'],['ريال سعودي','SAR'],['درهم إماراتي','AED'],['دينار كويتي','KWD']];
 function egpFxCard(){
-  const u=INST[5],r=FX.rates;
-  let missing=0;
-  const rows=EG_FX.map(function(c){
+  const u=INST[5],anchor=u.px;
+  const live=(FX.rates&&FX.rates.EGP)?FX.rates:null;
+  const R=live||((EMBED.fx&&EMBED.fx.EGP)?EMBED.fx:null);
+  const rt=live?FX.t:(EMBED.fx?EMBED.fx.t:null);
+  const out=[];
+  for(const c of EG_FX){
     let v=null;
-    if(r&&r.EGP&&r[c[1]])v=r.EGP/r[c[1]];
-    else if(u.px){
-      if(c[1]==='USD')v=u.px;
-      else if(c[1]==='EUR'&&INST[2].px)v=u.px*INST[2].px;
-      else if(c[1]==='GBP'&&INST[3].px)v=u.px*INST[3].px;
+    if(anchor){
+      if(c[1]==='USD')v=anchor;
+      else if(c[1]==='EUR'&&INST[2].px)v=anchor*INST[2].px;
+      else if(c[1]==='GBP'&&INST[3].px)v=anchor*INST[3].px;
+      else if(R&&R[c[1]])v=anchor/R[c[1]];
     }
-    if(!v)missing++;
-    return '<tr><td class="fc">'+c[0]+'</td><td class="fk">'+c[1]+'</td><td class="fv">'+(v?n(v,2):'—')+'</td></tr>';
-  }).join('');
-  const ft=FX.t?cairoTime(new Date(FX.t*1000)):(u.t?cairoTime(new Date(u.t*1000)):'—');
-  const src=FX.rates?'سعر مرجعي يومي من exchangerate-api':'من سعر الدولار المتاح على الصفحة مع فروق اليورو والاسترليني فقط';
+    if(v)out.push('<tr><td class="fc">'+c[0]+'</td><td class="fk">'+c[1]+'</td><td class="fv">'+n(v,2)+'</td></tr>');
+  }
+  if(!out.length)return '';
+  const dt=u.t?cairoTime(new Date(u.t*1000)):'—';
+  const et=rt?cairoTime(new Date(rt*1000)):'—';
+  const dsrc=u.src==='yahoo'?'سعر Yahoo عبر وسيط، متأخر ~١٥ دقيقة':(u.src==='ref'?'سعر مرجعي يومي من exchangerate-api':'آخر سعر محفوظ في الصفحة');
+  const calc='الحساب: الدولار <b>'+n(anchor,2)+'</b> جنيه ('+dsrc+'، وقته <b>'+dt+'</b> القاهرة)'+
+    '؛ اليورو والاسترليني محسوبين من كارتاتهم فوق'+
+    (R?'؛ والريال والدرهم والدينار من أسعار exchangerate-api المرجعية (وقتها <b>'+et+'</b> القاهرة)':'')+'.';
   return '<div class="egcard fxc"><div class="eh"><div class="et">العملات في مصر</div><div class="es">جنيه لكل وحدة · بيتحدث مع الصفحة</div></div>'+
-   '<table class="fxt"><tr><th>العملة</th><th>الكود</th><th>بالجنيه</th></tr>'+rows+'</table>'+
-   '<div class="egcalc">الأسعار محوّلة من <b>'+src+'</b>، وقته <b>'+ft+'</b> القاهرة'+(missing?' · '+missing+' عملات مش متاحة دلوقتي':'')+'.</div>'+
+   '<table class="fxt"><tr><th>العملة</th><th>الكود</th><th>بالجنيه</th></tr>'+out.join('')+'</table>'+
+   '<div class="egcalc">'+calc+'</div>'+
    '<div class="egnote">دي أسعار تحويل، مش سعر بيع أو شراء. البنوك ومكاتب الصرافة بيحطوا فرق سعر ورسوم، فالسعر اللي هتلاقيه عندهم هيختلف عن الأرقام دي.</div>'+
-   '<div class="src">اليورو والاسترليني فوق بيتحدثوا لحظياً من مصدر تاني، فممكن يفرقوا شوية عن الجدول ده. الدولار هنا هو نفس سعر كارت الدولار/جنيه فوق.</div></div>';
+   '<div class="src">الدولار هنا هو نفس سعر كارت الدولار/جنيه فوق بالظبط، وجرامات الذهب فوق وفي تقرير الـ PDF كلها على نفس سعر الدولار ده.</div></div>';
 }
 function render(){
   const out=[];
