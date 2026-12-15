@@ -10,6 +10,8 @@
 body{margin:0;background:#eef2f5;color:#16202a;font-family:"Noto Kufi Arabic","Noto Sans Arabic","Segoe UI",Tahoma,Arial,sans-serif;font-size:15px;line-height:1.55}
 header{position:sticky;top:0;z-index:9;background:#0f3d5c;color:#fff;padding:12px 14px 10px;box-shadow:0 2px 10px rgba(0,0,0,.15)}
 h1{margin:0;font-size:19px;font-weight:700}
+.hrow{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.who{font-size:12px;font-weight:600;letter-spacing:.1em;color:#e9d5a6;opacity:.92;white-space:nowrap;direction:ltr;text-transform:none;padding-bottom:1px;border-bottom:1px solid rgba(233,213,166,.35)}
 .sub{font-size:11.5px;opacity:.85;margin-top:2px}
 .live{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:12px;flex-wrap:wrap}
 .pill{background:rgba(255,255,255,.16);border-radius:20px;padding:3px 10px;font-size:11.5px}
@@ -58,6 +60,14 @@ main{padding:10px 12px 26px}
 .eg .k{font-size:10.5px;color:#7a6a3f}
 .eg .v{font-size:15px;font-weight:700;direction:ltr;letter-spacing:.2px;margin-top:2px}
 .eg .u{font-size:9px;color:#8a7a55;margin-top:1px}
+.fxt{width:100%;border-collapse:collapse;margin-top:9px}
+.fxt th{background:#0f3d5c;color:#fff;font-weight:600;font-size:10.5px;padding:4px 6px;text-align:right}
+.fxt th:last-child{text-align:left}
+.fxt td{padding:5px 6px;border-bottom:1px solid #e6edf2;font-size:12.5px}
+.fxt .fc{font-weight:600}
+.fxt .fk{direction:ltr;text-align:right;color:#5b6b7a;font-size:11px}
+.fxt .fv{direction:ltr;text-align:left;font-weight:700;font-variant-numeric:tabular-nums}
+.fxt tr:last-child td{border-bottom:none}
 .egcalc{margin-top:9px;font-size:11.5px;color:#33424f;background:#f1f5f8;border-radius:9px;padding:7px 10px;line-height:1.75}
 .egcalc b{direction:ltr;unicode-bidi:isolate;font-weight:700}
 .egnote{margin-top:7px;font-size:11.5px;color:#8a2b22;background:#fdf3f2;border:1px solid #f0d4d1;border-radius:9px;padding:7px 10px;line-height:1.65}
@@ -66,7 +76,7 @@ main{padding:10px 12px 26px}
 </head>
 <body>
 <header>
-  <h1>متابعة السوق</h1>
+  <div class="hrow"><h1>متابعة السوق</h1><div class="who">Osama Fawzy</div></div>
   <div class="sub">ذهب · بترول · عملات — مستويات وأوقات بتوقيت القاهرة</div>
   <div class="live">
     <span class="pill"><span id="dot" class="dot off"></span><span id="status">جاري التحميل…</span></span>
@@ -110,6 +120,7 @@ const today=()=>new Date().toLocaleDateString('en-CA',{timeZone:'Africa/Cairo'})
 
 let H={},LIVE_OK=false,fails=0,busyLoad=false,histDay=EMBED.day,newestTick=0;
 let GOLD_RAW=null,GOLD_BASIS=null,GOLD_BT='';
+let FX={rates:null,t:null};
 for(const it of INST){const e=EMBED.inst[it.k]||{};it.px=e.px;it.chg=e.chg;it.hi=e.hi;it.lo=e.lo;it.t=e.t;it.c=e.c;it.sd=e.sd||'';it.base=(e.c&&e.c.length)?e.c[e.c.length-1]:e.px;it.src='';}
 for(const it of INST){if(EMBED.prof&&EMBED.prof[it.k])H[it.k]=EMBED.prof[it.k];if(it.t&&it.t>newestTick)newestTick=it.t}
 let GOLD_HI=null,GOLD_LO=null;
@@ -164,6 +175,7 @@ async function srcGold(){
 async function srcFxRef(){
   const d=await jget(FXREF);const r=d.rates||{};
   const t=d.time_last_update_unix?d.time_last_update_unix:null;
+  if(r.EGP){FX.rates=r;FX.t=t;}
   if(r.EUR)setPx(INST[2],1/r.EUR,t,'ref');
   if(r.GBP)setPx(INST[3],1/r.GBP,t,'ref');
   if(r.JPY)setPx(INST[4],r.JPY,t,'ref');
@@ -272,9 +284,32 @@ function egyptCard(){
    '<div class="egnote">ده سعر المعدن محوّل بس: مش فيه مصنعية ولا دمغة ولا مكسب تاجر، وفي السوق المحلي الدولار بيتحسب أعلى شوية كمان، فسعر الجرام في المحلات هيبقى أعلى من الأرقام دي.</div>'+
    '<div class="src">السبوت بيتحدث مع الصفحة كل دقيقة، وسعر الدولار بيتغير لما مصدره يحدّثه (مرة في اليوم) — الوقتين مكتوبين فوق.</div></div>';
 }
+const EG_FX=[['دولار أمريكي','USD'],['يورو','EUR'],['استرليني','GBP'],['ريال سعودي','SAR'],['درهم إماراتي','AED'],['دينار كويتي','KWD']];
+function egpFxCard(){
+  const u=INST[5],r=FX.rates;
+  let missing=0;
+  const rows=EG_FX.map(function(c){
+    let v=null;
+    if(r&&r.EGP&&r[c[1]])v=r.EGP/r[c[1]];
+    else if(u.px){
+      if(c[1]==='USD')v=u.px;
+      else if(c[1]==='EUR'&&INST[2].px)v=u.px*INST[2].px;
+      else if(c[1]==='GBP'&&INST[3].px)v=u.px*INST[3].px;
+    }
+    if(!v)missing++;
+    return '<tr><td class="fc">'+c[0]+'</td><td class="fk">'+c[1]+'</td><td class="fv">'+(v?n(v,2):'—')+'</td></tr>';
+  }).join('');
+  const ft=FX.t?cairoTime(new Date(FX.t*1000)):(u.t?cairoTime(new Date(u.t*1000)):'—');
+  const src=FX.rates?'سعر مرجعي يومي من exchangerate-api':'من سعر الدولار المتاح على الصفحة مع فروق اليورو والاسترليني فقط';
+  return '<div class="egcard fxc"><div class="eh"><div class="et">العملات في مصر</div><div class="es">جنيه لكل وحدة · بيتحدث مع الصفحة</div></div>'+
+   '<table class="fxt"><tr><th>العملة</th><th>الكود</th><th>بالجنيه</th></tr>'+rows+'</table>'+
+   '<div class="egcalc">الأسعار محوّلة من <b>'+src+'</b>، وقته <b>'+ft+'</b> القاهرة'+(missing?' · '+missing+' عملات مش متاحة دلوقتي':'')+'.</div>'+
+   '<div class="egnote">دي أسعار تحويل، مش سعر بيع أو شراء. البنوك ومكاتب الصرافة بيحطوا فرق سعر ورسوم، فالسعر اللي هتلاقيه عندهم هيختلف عن الأرقام دي.</div>'+
+   '<div class="src">اليورو والاسترليني فوق بيتحدثوا لحظياً من مصدر تاني، فممكن يفرقوا شوية عن الجدول ده. الدولار هنا هو نفس سعر كارت الدولار/جنيه فوق.</div></div>';
+}
 function render(){
   const out=[];
-  for(const it of INST){out.push(card(it));if(it.k==='gold')out.push(egyptCard())}
+  for(const it of INST){out.push(card(it));if(it.k==='gold'){out.push(egyptCard());out.push(egpFxCard())}}
   document.getElementById('app').innerHTML=out.join('');
 }
 function ageTxt(s){if(s<60)return 'قبل ثواني';if(s<3600)return 'قبل '+Math.round(s/60)+' دقيقة';if(s<86400)return 'قبل '+Math.round(s/3600)+' ساعة';return 'قبل '+Math.round(s/86400)+' يوم'}
