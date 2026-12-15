@@ -71,6 +71,34 @@ main{padding:10px 12px 26px}
 .egcalc{margin-top:9px;font-size:11.5px;color:#33424f;background:#f1f5f8;border-radius:9px;padding:7px 10px;line-height:1.75}
 .egcalc b{direction:ltr;unicode-bidi:isolate;font-weight:700}
 .egnote{margin-top:7px;font-size:11.5px;color:#8a2b22;background:#fdf3f2;border:1px solid #f0d4d1;border-radius:9px;padding:7px 10px;line-height:1.65}
+.lnk{text-decoration:none;color:#fff}
+.calcc{margin:12px 12px 0;scroll-margin-top:112px}
+.calcc .et{font-size:16.5px;font-weight:700}
+.fld{display:block;margin-top:9px}
+.fld>span{display:block;font-size:11.5px;color:#5b6b7a;margin-bottom:3px}
+.fld input,.fld select{width:100%;padding:9px 10px;border:1px solid #d5dfe7;border-radius:9px;font-size:15px;font-family:inherit;background:#fff;color:#16202a}
+.fld input:focus,.fld select:focus{outline:none;border-color:#0f3d5c;box-shadow:0 0 0 2px rgba(15,61,92,.12)}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.chips{display:flex;gap:6px;align-items:center}
+.chipbtn{flex:0 0 auto;padding:8px 9px;border-radius:9px;border:1px solid #d5dfe7;background:#f6f9fb;color:#33424f;font-family:inherit;font-size:13px;font-weight:600}
+.chipbtn.on{background:#0f3d5c;color:#fff;border-color:#0f3d5c}
+.chips input{flex:1 1 auto;min-width:0}
+.fillrow{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.fillbtn{padding:7px 10px;border-radius:9px;border:1px solid #cfe0d6;background:#f2faf5;color:#146b3f;font-family:inherit;font-size:12px;font-weight:600}
+.cres{margin-top:11px;background:#f1f5f8;border-radius:11px;padding:10px 12px}
+.cbig{display:flex;justify-content:space-between;align-items:baseline}
+.cbig span{font-size:12.5px;color:#3c4c5a}
+.cbig b{font-size:22px;font-variant-numeric:tabular-nums;direction:ltr}
+.cgrid{display:grid;grid-template-columns:1fr 1fr;gap:7px 9px;margin-top:8px}
+.cgrid>div{background:#fff;border:1px solid #e3eaef;border-radius:9px;padding:6px 8px}
+.cgrid span{display:block;font-size:10px;color:#5b6b7a}
+.cgrid b{font-size:13.5px;font-variant-numeric:tabular-nums;direction:ltr}
+.cform{margin-top:8px;font-size:11px;color:#33424f}
+.cform code{display:block;direction:ltr;text-align:left;font-family:ui-monospace,Menlo,monospace;font-size:10.5px;background:#fff;border:1px solid #e3eaef;border-radius:8px;padding:6px 8px;margin-top:4px;white-space:pre-wrap;word-break:break-word;line-height:1.6}
+.cwarn{margin-top:8px;background:#fdeaea;border:1px solid #f0d4d1;color:#8a2b22;border-radius:9px;padding:8px 10px;font-size:12px;line-height:1.6;display:none}
+.cwarn.on{display:block}
+.specs{margin-top:8px;font-size:11px;color:#5b6b7a;line-height:1.7}
+.specs b{direction:ltr;unicode-bidi:isolate;color:#33424f}
 .loading{text-align:center;color:#5b6b7a;font-size:13px;padding:26px 0}
 </style>
 </head>
@@ -82,10 +110,32 @@ main{padding:10px 12px 26px}
     <span class="pill"><span id="dot" class="dot off"></span><span id="status">جاري التحميل…</span></span>
     <span class="pill">البيانات: <span id="age">—</span></span>
     <span class="pill">تحديث تلقائي كل دقيقة</span>
+    <a class="pill lnk" href="#calc">حاسبة اللوت</a>
   </div>
 </header>
 <div class="warn" id="warn"></div>
 <main id="app"><div class="loading">بجيب الأرقام…</div></main>
+<section id="calc" class="card calcc">
+  <div class="eh"><div class="et">حاسبة اللوت والمخاطرة</div><div class="es">الحساب بالدولار · مش توصية</div></div>
+  <div class="row2">
+    <label class="fld"><span>رصيد الحساب ($)</span><input id="c_bal" type="number" inputmode="decimal" min="0" step="any" placeholder="1000"></label>
+    <div class="fld"><span>المخاطرة لكل صفقة</span>
+      <div class="chips">
+        <button type="button" class="chipbtn" data-risk="0.5">0.5%</button>
+        <button type="button" class="chipbtn on" data-risk="1">1%</button>
+        <button type="button" class="chipbtn" data-risk="2">2%</button>
+        <input id="c_risk" type="number" inputmode="decimal" min="0.1" max="100" step="0.1" value="1">
+      </div>
+    </div>
+  </div>
+  <label class="fld"><span>الأداة</span><select id="c_inst"></select></label>
+  <label class="fld"><span>مسافة الوقف (بالسعر)</span><input id="c_stop" type="number" inputmode="decimal" step="any" placeholder="—"></label>
+  <div class="fillrow" id="c_fill"></div>
+  <label class="fld"><span>مسافة الهدف (اختياري)</span><input id="c_tgt" type="number" inputmode="decimal" step="any" placeholder="—"></label>
+  <div id="c_out"></div>
+  <div id="c_spec" class="specs"></div>
+  <div class="egnote">الحاسبة دي أداة حساب بس: بتحوّل رصيدك ومسافة الوقف لعدد لوت. مش توصية تداول، ومش بتعرف البروكر بتاعك ولا مواصفات حسابه — راجعها قبل أي صفقة.</div>
+</section>
 <div class="foot">
   <b>مهم:</b> مصادر الأرقام مكتوبة على كل كارت مع وقتها: الذهب سبوت لحظي من gold-api، والعملات سعر مرجعي يومي من exchangerate-api (مش لحظي)، والبترول من Yahoo عبر وسيط عام ومتأخر حوالي ربع ساعة. دي أسعار عامة، مش أسعار بروكر MT5 بتاعك ولا الـ bid/ask اللي بتتداول عليه. الصفحة بتوصف المؤشرات والمستويات والشروط، مش توصية بالشراء أو البيع، وأي صفقة ممكن تخسر.
 </div>
@@ -206,6 +256,7 @@ async function refresh(){
   else w.style.display='none';
   applyGoldBasis();
   render();tickAge();
+  if(typeof calcRun==='function')calcRun();
 }
 async function loadHist(){
   if(busyLoad)return;busyLoad=true;
@@ -226,12 +277,12 @@ function levels(it){
   const px=it.px||c[c.length-1],buf=(am||0)*0.5;let buy,sell;
   if(px>s200){
     const lvl=Math.max(ex.lo,s20);
-    buy={lvl:lvl,cond:'إغلاق ساعة فوق '+n(lvl,it.dec),inv:'إغلاق يومي تحت '+n(ex.lo-buf,it.dec)};
-    sell={lvl:ex.hi,cond:'قرب '+n(ex.hi,it.dec)+' — رفض من عندها أو أخذ ربح',inv:'إغلاق فوق '+n(ex.hi+buf,it.dec)+' يلغي فكرة البيع'};
+    buy={lvl:lvl,stop:ex.lo-buf,cond:'إغلاق ساعة فوق '+n(lvl,it.dec),inv:'إغلاق يومي تحت '+n(ex.lo-buf,it.dec)};
+    sell={lvl:ex.hi,stop:ex.hi+buf,cond:'قرب '+n(ex.hi,it.dec)+' — رفض من عندها أو أخذ ربح',inv:'إغلاق فوق '+n(ex.hi+buf,it.dec)+' يلغي فكرة البيع'};
   }else{
     const rs=Math.min(ex.hi,s50);
-    buy={lvl:s50,cond:'مفيش شراء قبل إغلاق يومي فوق '+n(s50,it.dec),inv:'كسر '+n(ex.lo,it.dec)+' وكمل تحته'};
-    sell={lvl:rs,cond:'ارتداد لـ '+n(rs,it.dec)+' ورفض من عندها',inv:'إغلاق يومي فوق '+n(ex.hi+buf,it.dec)};
+    buy={lvl:s50,stop:ex.lo,cond:'مفيش شراء قبل إغلاق يومي فوق '+n(s50,it.dec),inv:'كسر '+n(ex.lo,it.dec)+' وكمل تحته'};
+    sell={lvl:rs,stop:ex.hi+buf,cond:'ارتداد لـ '+n(rs,it.dec)+' ورفض من عندها',inv:'إغلاق يومي فوق '+n(ex.hi+buf,it.dec)};
   }
   return{s200:s200,r:r,buy:buy,sell:sell};
 }
@@ -338,6 +389,132 @@ function tickAge(){
   setInterval(tickAge,1000);
   setInterval(()=>{if(histDay!==today())loadHist()},30*60000);
 })();
+
+/* ---------------- lot size + risk calculator ---------------- */
+const SPECS={
+  gold:  {ar:'ذهب XAU/USD',      cs:'100 أونصة',           point:0.01,    pv:function(){return 1.00},      pip:0},
+  oil:   {ar:'بترول WTI',        cs:'1,000 برميل',         point:0.01,    pv:function(){return 10.00},     pip:0},
+  eurusd:{ar:'يورو / دولار',     cs:'100,000 يورو',        point:0.00001, pv:function(){return 1.00},      pip:1},
+  gbpusd:{ar:'استرليني / دولار', cs:'100,000 استرليني',    point:0.00001, pv:function(){return 1.00},      pip:1},
+  usdjpy:{ar:'دولار / ين',       cs:'100,000 دولار',       point:0.001,   pv:function(){return 100000*0.001/(INST[4].px||1)}, pip:1},
+  usdegp:{ar:'دولار / جنيه',     cs:'100,000 دولار',       point:0.01,    pv:function(){return 100000*0.01/(INST[5].px||1)},  pip:0}
+};
+const CALKEY='calc_v1';
+const money=function(x){return '$'+n(x,2)};
+const cEl=function(id){return document.getElementById(id)};
+function calcFmt(x,d){return n(x,d)}
+
+function calcSpecLine(key,sp){
+  const pv=sp.pv();
+  let extra='';
+  if(key==='usdjpy')extra=' — وقيمة النقطة للوت = 100,000 × 0.001 ÷ '+n(INST[4].px,2)+' = '+money(pv);
+  if(key==='usdegp')extra=' — وقيمة النقطة للوت = 100,000 × 0.01 ÷ '+n(INST[5].px,2)+' = '+money(pv);
+  const pip=sp.pip?' · البيب = 10 نقاط = '+money(pv*10)+' للوت':'';
+  return '<b>'+sp.ar+'</b> · العقد '+sp.cs+' · النقطة <b>'+sp.point+'</b> · قيمة النقطة للوت <b>'+money(pv)+'</b>'+extra+pip;
+}
+
+function calcFillRow(key){
+  const box=cEl('c_fill'); if(!box)return;
+  const it=INST.filter(function(x){return x.k===key})[0];
+  if(!it){box.innerHTML='';return}
+  const lv=levels(it);
+  if(!lv){box.innerHTML='<span class="src">مفيش مستويات محسوبة للأداة دي دلوقتي.</span>';return}
+  const bd=Math.abs(lv.buy.lvl-lv.buy.stop), sd=Math.abs(lv.sell.lvl-lv.sell.stop);
+  box.innerHTML=
+    '<button type="button" class="fillbtn" data-stop="'+bd.toFixed(6)+'">املأ من الشراء ('+n(bd,it.dec)+')</button>'+
+    '<button type="button" class="fillbtn" data-stop="'+sd.toFixed(6)+'">املأ من البيع ('+n(sd,it.dec)+')</button>';
+  Array.prototype.forEach.call(box.querySelectorAll('.fillbtn'),function(b){
+    b.addEventListener('click',function(){
+      cEl('c_stop').value=parseFloat(b.getAttribute('data-stop')).toString();
+      calcSave();calcRun();
+    });
+  });
+}
+
+function calcRun(){
+  const sel=cEl('c_inst'); if(!sel)return;
+  const key=sel.value||'gold', sp=SPECS[key]||SPECS.gold;
+  const bal=parseFloat(cEl('c_bal').value), rk=parseFloat(cEl('c_risk').value);
+  const stop=parseFloat(cEl('c_stop').value), tgt=parseFloat(cEl('c_tgt').value);
+  const pv=sp.pv(), out=cEl('c_out');
+  cEl('c_spec').innerHTML='المواصفات: '+calcSpecLine(key,sp);
+  calcFillRow(key);
+  if(!bal||bal<=0||!rk||rk<=0||!stop||stop<=0){
+    out.innerHTML='<div class="cres"><div class="cbig"><span>اللوت</span><b>—</b></div>'+
+      '<div class="cform">اكتب رصيد الحساب ومسافة الوقف، والحاسبة هتطلع اللوت.</div></div>';
+    return;
+  }
+  const riskMoney=bal*rk/100;
+  const points=stop/sp.point;
+  const perLot=points*pv;
+  const rawLot=riskMoney/perLot;
+  const lot=Math.floor(rawLot*100+1e-9)/100;
+  const riskActual=lot*perLot;
+  const pvLot=pv*lot;
+  let warn='';
+  if(rawLot<0.01||lot<0.01){
+    warn='<div class="cwarn on">اللوت المطلوب <b>'+rawLot.toFixed(4)+'</b> أقل من أقل لوت (0.01). يعني المبلغ اللي قبلت تخسره مش كفاية للوقف ده عند أقل لوت — قلّل مسافة الوقف أو كبّر الرصيد، أو سيب الصفقة دي.</div>';
+  }
+  let rr='—', profit='—', tgtBlock='';
+  if(tgt&&tgt>0){
+    const r=tgt/stop;
+    const pr=lot*(tgt/sp.point)*pv;
+    rr=n(r,2)+' : 1'; profit=money(pr);
+    tgtBlock='<div><span>نسبة الربح للخطر</span><b>'+rr+'</b></div><div><span>الربح المتوقع</span><b>'+profit+'</b></div>';
+  }
+  out.innerHTML='<div class="cres">'+
+    '<div class="cbig"><span>اللوت</span><b>'+lot.toFixed(2)+'</b></div>'+
+    '<div class="cgrid">'+
+      '<div><span>المبلغ المعرض للخطر</span><b>'+money(riskActual)+'</b></div>'+
+      '<div><span>المخاطرة المطلوبة</span><b>'+money(riskMoney)+'</b></div>'+
+      '<div><span>قيمة النقطة للوت</span><b>'+money(pv)+'</b></div>'+
+      '<div><span>قيمة النقطة للوت المحسوب</span><b>'+money(pvLot)+'</b></div>'+
+      tgtBlock+
+    '</div>'+
+    '<div class="cform">الطريقة:'+
+      '<code>lots = (balance × risk%) ÷ ((stop ÷ point) × value_per_point)\n'+
+      '     = ('+n(bal,2)+' × '+rk+'%) ÷ (('+n(stop,5)+' ÷ '+sp.point+') × '+n(pv,4)+')\n'+
+      '     = '+n(riskMoney,2)+' ÷ '+n(perLot,2)+' = '+rawLot.toFixed(4)+' → '+lot.toFixed(2)+' (تقريب لتحت لأقرب 0.01)'+
+      (tgt&&tgt>0?'\nRR  = '+n(tgt,5)+' ÷ '+n(stop,5)+' = '+n(tgt/stop,2)+'\nprofit = '+lot.toFixed(2)+' × ('+n(tgt,5)+' ÷ '+sp.point+') × '+n(pv,4)+' = '+n(lot*(tgt/sp.point)*pv,2)+'$':'')+
+      '</code></div>'+warn+
+    '<div class="src">الوقف والهدف بالمسافة السعرية للأداة ('+(key==='eurusd'||key==='gbpusd'?'مثال 0.0025':key==='usdjpy'?'مثال 0.50':key==='usdegp'?'مثال 0.30':'مثال 12.50')+')، والنقطة '+sp.point+'. اللوت مقرّب لتحت عشان المخاطرة متتعداش اللي كتبته.</div>'+
+    '</div>';
+}
+
+function calcSave(){
+  try{localStorage.setItem(CALKEY,JSON.stringify({bal:cEl('c_bal').value,risk:cEl('c_risk').value,inst:cEl('c_inst').value,stop:cEl('c_stop').value,tgt:cEl('c_tgt').value}))}catch(e){}
+}
+function calcInit(){
+  const sel=cEl('c_inst'); if(!sel)return;
+  sel.innerHTML=['gold','oil','eurusd','gbpusd','usdjpy','usdegp'].map(function(k){
+    return '<option value="'+k+'">'+SPECS[k].ar+'</option>'}).join('');
+  try{
+    const v=JSON.parse(localStorage.getItem(CALKEY)||'{}');
+    if(v.bal)cEl('c_bal').value=v.bal;
+    if(v.risk){cEl('c_risk').value=v.risk;calcRiskBtns()}
+    if(v.inst)sel.value=v.inst;
+    if(v.stop)cEl('c_stop').value=v.stop;
+    if(v.tgt)cEl('c_tgt').value=v.tgt;
+  }catch(e){}
+  ['c_bal','c_risk','c_stop','c_tgt'].forEach(function(id){
+    cEl(id).addEventListener('input',function(){calcRiskBtns();calcSave();calcRun()});
+  });
+  sel.addEventListener('change',function(){calcSave();calcRun()});
+  Array.prototype.forEach.call(document.querySelectorAll('.chipbtn'),function(b){
+    b.addEventListener('click',function(){
+      cEl('c_risk').value=b.getAttribute('data-risk');
+      calcRiskBtns();calcSave();calcRun();
+    });
+  });
+  calcRun();
+}
+function calcRiskBtns(){
+  const v=parseFloat(cEl('c_risk').value);
+  Array.prototype.forEach.call(document.querySelectorAll('.chipbtn'),function(b){
+    b.className='chipbtn'+(parseFloat(b.getAttribute('data-risk'))===v?' on':'');
+  });
+}
+calcInit();
 </script>
 </body>
 </html>
