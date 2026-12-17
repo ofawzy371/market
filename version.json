@@ -1,10 +1,10 @@
 {
- "version": "2026-12-16T17:42:45+02:00",
- "built": "2026-12-16T17:42:45+02:00",
+ "version": "2026-12-17T17:42:48+02:00",
+ "built": "2026-12-17T17:42:48+02:00",
  "offline": {
   "file": "AE-Market-Offline.html",
-  "bytes": 93827,
-  "sha256": "f225eb94cba3c7e95c4c8ff647cee19e941ca6e2df80570f2acf8eab71e22da9",
+  "bytes": 93825,
+  "sha256": "7c5df263f845215eed726d033e803db464fb21ff1d896779515451394e28fba1",
   "url": "https://github.com/ofawzy371/market/releases/latest/download/AE-Market-Offline.html"
  }
 }
