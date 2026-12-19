@@ -158,7 +158,7 @@ main{padding:10px 12px 26px}
   <b>مهم:</b> مصادر الأرقام مكتوبة على كل كارت مع وقتها: الذهب سبوت لحظي من gold-api، والعملات سعر مرجعي يومي من exchangerate-api (مش لحظي)، والبترول من Yahoo عبر وسيط عام ومتأخر حوالي ربع ساعة. دي أسعار عامة، مش أسعار بروكر MT5 بتاعك ولا الـ bid/ask اللي بتتداول عليه. الصفحة بتوصف المؤشرات والمستويات والشروط، مش توصية بالشراء أو البيع، وأي صفقة ممكن تخسر.
 </div>
 <div class="updbar" id="updbar" hidden><span>في نسخة جديدة من الصفحة</span><button type="button" id="updbtn">تحديث</button></div>
-<script src="data.js?v=202612181750"></script>
+<script src="data.js?v=202612191741"></script>
 <script>const EMBED=window.EMBED;
 const INST=[
  {k:'gold',   y:'GC=F',     ar:'الذهب',              sub:'سبوت XAU/USD',   sym:'المستويات معدولة من الكومكس', dec:1, tz:'UTC', tzl:'GMT'},
@@ -308,7 +308,7 @@ function levels(it){
 function distTxt(px,v){if(!px||!v)return '';const d=(v-px)/px*100;return '<span style="color:#5b6b7a;font-weight:400"> · '+(d>=0?'فوق السعر بـ':'تحت السعر بـ')+' '+Math.abs(d).toFixed(2)+'%</span>'}
 function srcTxt(it){
   const t=it.t?new Date(it.t*1000):null;
-  if(it.src==='gold')return 'المصدر: gold-api · السعر سبوت لحظي · المستويات والمتوسطات وRSI من تاريخ عقود الكومكس معدول بفرق <b dir="ltr">'+n(it._b==null?0:it._b,2)+'</b> دولار اتقاس '+GOLD_BT+' القاهرة · تقديرات مكافئة للسبوت مش تاريخ سبوت مقاس';
+  if(it.src==='gold')return 'المصدر: gold-api · السعر سبوت لحظي · المستويات والمتوسطات وRSI من تاريخ عقود الكومكس معدول بفرق <b dir="ltr">'+n(it._b==null?0:it._b,2)+'</b> دولار اتقاس '+GOLD_BT+' القاهرة · تقديرات مكافئة للسبوت مش تاريخ سبوت مقاس · التغير اليومي تقديري مقابل إغلاق عقود مزحزح، مش قياس سبوت، فتغير البازس لوحده مش حركة في السبوت';
   if(it.src==='ref')return 'المصدر: exchangerate-api · سعر مرجعي يومي مش لحظي · <span>'+cairoTime(t)+'</span> القاهرة';
   if(it.src==='yahoo')return 'المصدر: Yahoo عبر وسيط · <span>'+cairoTime(t)+'</span> القاهرة (<span>'+feedTime(t,it.tz)+' '+it.tzl+'</span>) · متأخر ~١٥ دقيقة';
   return 'الأرقام دي من آخر جلسة متاحة (<span>'+(it.sd||'—')+'</span>) · مش قادر أجيب سعر أحدث دلوقتي';
