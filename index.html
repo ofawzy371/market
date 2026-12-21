@@ -180,7 +180,7 @@ main{padding:10px 12px 26px}
   <b>مهم:</b> مصادر الأرقام مكتوبة على كل كارت مع وقتها: الذهب سبوت لحظي من gold-api، والعملات سعر مرجعي يومي من exchangerate-api (مش لحظي)، والبترول من Yahoo عبر وسيط عام ومتأخر حوالي ربع ساعة. دي أسعار عامة، مش أسعار بروكر MT5 بتاعك ولا الـ bid/ask اللي بتتداول عليه. الصفحة بتوصف المؤشرات والمستويات والشروط، مش توصية بالشراء أو البيع، وأي صفقة ممكن تخسر.
 </div>
 <div class="updbar" id="updbar" hidden><span>في نسخة جديدة من الصفحة</span><button type="button" id="updbtn">تحديث</button></div>
-<script src="data.js?v=202612211830"></script>
+<script src="data.js?v=202612211834"></script>
 <script>const EMBED=window.EMBED;
 const INST=[
  {k:'gold',   y:'GC=F',     ar:'الذهب',              sub:'سبوت XAU/USD',   sym:'المستويات معدولة من الكومكس', dec:1, tz:'UTC', tzl:'GMT'},
@@ -267,7 +267,7 @@ async function srcGold(){
 async function srcFxRef(){
   const d=await jget(FXREF);const r=d.rates||{};
   const t=d.time_last_update_unix?d.time_last_update_unix:null;
-  if(r.EGP){FX.rates=r;FX.t=t;if(FXE.src!=='yahoo'){FXE={rate:r.EGP,t:t,src:'ref'};}}
+  if(r.EGP){FX.rates=r;FX.t=t;if(!FXE.rate){FXE={rate:r.EGP,t:t,src:'ref'};}}
   if(r.EUR)setPx(INST[2],1/r.EUR,t,'ref');
   if(r.GBP)setPx(INST[3],1/r.GBP,t,'ref');
   if(r.JPY)setPx(INST[4],r.JPY,t,'ref');
@@ -292,7 +292,7 @@ async function srcRelay(){
   for(const it of INST){
     if(it.k==='gold')continue;
     const p=pickLast(d[it.y]);
-    if(p){setPx(it,p.px,p.t,'yahoo');if(it.k==='usdegp')FXE={rate:p.px,t:p.t,src:'yahoo'};}
+    if(p)setPx(it,p.px,p.t,'yahoo');
   }
 }
 async function refresh(){
@@ -380,7 +380,7 @@ function egyptCard(){
   const _ft=(typeof FXE!=='undefined'&&FXE&&FXE.t)?FXE.t:u.t;
   const ft=_ft?cairoTime(new Date(_ft*1000)):'—';
   const _fs=(typeof FXE!=='undefined'&&FXE&&FXE.src)?FXE.src:u.src;
-  const fsrc=_fs==='yahoo'?'سعر Yahoo عبر وسيط، متأخر ~١٥ دقيقة':(_fs==='ref'?'سعر مرجعي يومي من exchangerate-api (الاحتياطي لما Yahoo يقع)':'من آخر بناء للصفحة (Yahoo)');
+  const fsrc=_fs==='ref'?'سعر مرجعي يومي من exchangerate-api (احتياطي لما مفيش سعر بناء)':'سعر بناء الصفحة (Yahoo)، نفس اللي في التقرير';
   return '<div class="egcard"><div class="eh"><div class="et">الذهب في مصر</div><div class="es">جنيه للجرام · بيتحدث مع الصفحة</div></div>'+
    '<div class="eg">'+tiles+'</div>'+
    '<div class="egcalc">الحساب: السبوت <b>'+n(spot,1)+'</b> دولار/أونصة (وقته <b>'+st+'</b> القاهرة) ÷ <b>31.1035</b> جرام × الدولار <b>'+n(fx,2)+'</b> جنيه — '+fsrc+'، وقته <b>'+ft+'</b> القاهرة.</div>'+
@@ -587,7 +587,7 @@ function renderGold(){
   if(K){
     h+='<div class="card"><div class="eh"><div class="et">الجرام في مصر</div><div class="es">جنيه للجرام · بيتحدث مع الصفحة</div></div>'+
        '<div class="gk">'+gTiles(K)+'</div>'+
-       '<div class="fxline">سعر الدولار محدّث <b>'+(FXE.t?cairoTime(new Date(FXE.t*1000)):'—')+'</b> القاهرة · '+(FXE.src==='yahoo'?'Yahoo عبر وسيط، متأخر ~١٥ دقيقة':(FXE.src==='ref'?'مرجعي يومي من exchangerate-api':'من آخر بناء للصفحة'))+'</div>'+
+       '<div class="fxline">سعر الدولار محدّث <b>'+(FXE.t?cairoTime(new Date(FXE.t*1000)):'—')+'</b> القاهرة · '+(FXE.src==='ref'?'مرجعي يومي من exchangerate-api':'سعر بناء الصفحة (Yahoo)، نفس اللي في التقرير')+'</div>'+
        '<div class="egcalc">الحساب: السبوت <b>'+n(px,1)+'</b> دولار/أونصة ÷ <b>31.1035</b> جرام × الدولار <b>'+n((FXE&&FXE.rate)?FXE.rate:0,2)+'</b> جنيه. التغيّر لكل عيار مقارنة بإغلاق الجلسة السابقة.</div>'+
        '<div class="egnote">ده سعر المعدن محوّل بس: مش فيه مصنعية ولا دمغة ولا مكسب تاجر، والدولار في السوق المحلي بيتحسب أعلى شوية كمان، فسعر الجرام في المحلات هيبقى أعلى من الأرقام دي.</div></div>';
   }
