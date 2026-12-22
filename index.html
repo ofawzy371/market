@@ -180,7 +180,7 @@ main{padding:10px 12px 26px}
   <b>مهم:</b> مصادر الأرقام مكتوبة على كل كارت مع وقتها: الذهب سبوت لحظي من gold-api، والعملات سعر مرجعي يومي من exchangerate-api (مش لحظي)، والبترول من Yahoo عبر وسيط عام ومتأخر حوالي ربع ساعة. دي أسعار عامة، مش أسعار بروكر MT5 بتاعك ولا الـ bid/ask اللي بتتداول عليه. الصفحة بتوصف المؤشرات والمستويات والشروط، مش توصية بالشراء أو البيع، وأي صفقة ممكن تخسر.
 </div>
 <div class="updbar" id="updbar" hidden><span>في نسخة جديدة من الصفحة</span><button type="button" id="updbtn">تحديث</button></div>
-<script src="data.js?v=202612221748"></script>
+<script src="data.js?v=202612221752"></script>
 <script>const EMBED=window.EMBED;
 const INST=[
  {k:'gold',   y:'GC=F',     ar:'الذهب',              sub:'سبوت XAU/USD',   sym:'المستويات معدولة من الكومكس', dec:1, tz:'UTC', tzl:'GMT'},
@@ -481,7 +481,10 @@ function gKarats(){
   var raw=GOLD_RAW||((EMBED.inst.gold&&EMBED.inst.gold.c)||[]);
   var uc=(EMBED.inst.usdegp&&EMBED.inst.usdegp.c)||[];
   var b=GOLD_BASIS||0;
-  if(raw.length>=2&&uc.length>=2){prev24=((raw[raw.length-2]+b)/OZG)*uc[uc.length-2]}
+  var gpv=(typeof g.pv==='number'&&g.pv>0)?g.pv:null;
+  var upv=(EMBED.inst.usdegp&&typeof EMBED.inst.usdegp.pv==='number'&&EMBED.inst.usdegp.pv>0)?EMBED.inst.usdegp.pv:null;
+  if(gpv&&upv){prev24=gpv/OZG*upv}
+  else if(raw.length>=2&&uc.length>=2){prev24=((raw[raw.length-2]+b)/OZG)*uc[uc.length-2]}
   return [24,22,21,18,14].map(function(k){
     var v=now24*k/24,pv=(prev24!=null)?prev24*k/24:null;
     return {k:k,v:v,prev:pv,d:(pv!=null)?v-pv:null,pc:(pv!=null&&pv)?((v-pv)/pv*100):null};
