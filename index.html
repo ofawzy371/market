@@ -180,7 +180,7 @@ main{padding:10px 12px 26px}
   <b>مهم:</b> مصادر الأرقام مكتوبة على كل كارت مع وقتها: الذهب سبوت لحظي من gold-api، والعملات سعر مرجعي يومي من exchangerate-api (مش لحظي)، والبترول من Yahoo عبر وسيط عام ومتأخر حوالي ربع ساعة. دي أسعار عامة، مش أسعار بروكر MT5 بتاعك ولا الـ bid/ask اللي بتتداول عليه. الصفحة بتوصف المؤشرات والمستويات والشروط، مش توصية بالشراء أو البيع، وأي صفقة ممكن تخسر.
 </div>
 <div class="updbar" id="updbar" hidden><span>في نسخة جديدة من الصفحة</span><button type="button" id="updbtn">تحديث</button></div>
-<script src="data.js?v=202612221744"></script>
+<script src="data.js?v=202612221748"></script>
 <script>const EMBED=window.EMBED;
 const INST=[
  {k:'gold',   y:'GC=F',     ar:'الذهب',              sub:'سبوت XAU/USD',   sym:'المستويات معدولة من الكومكس', dec:1, tz:'UTC', tzl:'GMT'},
@@ -213,7 +213,7 @@ let H={},LIVE_OK=false,fails=0,busyLoad=false,histDay=EMBED.day,newestTick=0;
 let GOLD_RAW=null,GOLD_BASIS=null,GOLD_BT='';
 let FX={rates:null,t:null};
 let FXE=(function(){var e=(EMBED.inst.usdegp||{});return {rate:(e.px||null),t:(e.t||null),src:(e.px?'baked':'')}})();
-for(const it of INST){const e=EMBED.inst[it.k]||{};it.px=e.px;it.chg=e.chg;it.hi=e.hi;it.lo=e.lo;it.t=e.t;it.c=e.c;it.sd=e.sd||'';it.base=(e.c&&e.c.length)?e.c[e.c.length-1]:e.px;it.src=it.k==='gold'?'gold':(e.t?'yahoo':'');}
+for(const it of INST){const e=EMBED.inst[it.k]||{};it.px=e.px;it.chg=e.chg;it.pv=(typeof e.pv==='number')?e.pv:null;it.hi=e.hi;it.lo=e.lo;it.t=e.t;it.c=e.c;it.sd=e.sd||'';it.base=(typeof e.pv==='number'&&e.pv>0)?e.pv:((e.c&&e.c.length)?e.c[e.c.length-1]:e.px);it.src=it.k==='gold'?'gold':(e.t?'yahoo':'');}
 for(const it of INST){if(EMBED.prof&&EMBED.prof[it.k])H[it.k]=EMBED.prof[it.k];if(it.t&&it.t>newestTick)newestTick=it.t}
 let GOLD_HI=null,GOLD_LO=null;
 (function(){const g=INST[0],e=EMBED.inst.gold||{};GOLD_RAW=(g.c||[]).slice();GOLD_HI=g.hi;GOLD_LO=g.lo;GOLD_BASIS=(typeof e.b0==='number')?e.b0:null;GOLD_BT=e.bt||'';})();
@@ -221,7 +221,7 @@ function applyGoldBasis(){
   const g=INST[0];if(!GOLD_RAW||!GOLD_RAW.length)return;
   const b=GOLD_BASIS||0;
   g.c=GOLD_RAW.map(x=>x+b);
-  g.base=(GOLD_RAW.length>1?GOLD_RAW[GOLD_RAW.length-2]:GOLD_RAW[GOLD_RAW.length-1])+b;
+  g.base=(typeof g.pv==='number'&&g.pv>0)?g.pv:((GOLD_RAW.length>1?GOLD_RAW[GOLD_RAW.length-2]:GOLD_RAW[GOLD_RAW.length-1])+b);
   if(g.px)g.chg=(g.px-g.base)/g.base*100;
   if(typeof GOLD_HI==='number')g.hi=GOLD_HI+b;
   if(typeof GOLD_LO==='number')g.lo=GOLD_LO+b;
@@ -314,7 +314,7 @@ async function loadHist(){
     const d=await relayGet(dailyURL()),h=await relayGet(hourURL());
     for(const it of INST){
       const s=d[it.y];
-      if(s&&s.close){const c=[];for(let i=0;i<s.close.length;i++){if(s.close[i]!=null)c.push(s.close[i])}if(c.length>210){it.c=c;it.base=c[c.length-1]}}
+      if(s&&s.close){const c=[];for(let i=0;i<s.close.length;i++){if(s.close[i]!=null)c.push(s.close[i])}if(c.length>210){it.c=c;if(!(typeof it.pv==='number'&&it.pv>0))it.base=c[c.length-1]}}
       const hs=h[it.y];if(hs&&hs.close){const p=profile({ts:hs.timestamp,close:hs.close});if(p)H[it.k]=p}
     }
     histDay=today();applyGoldBasis();render();
