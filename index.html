@@ -180,7 +180,7 @@ main{padding:10px 12px 26px}
   <b>مهم:</b> مصادر الأرقام مكتوبة على كل كارت مع وقتها: الذهب سبوت لحظي من gold-api، والعملات سعر مرجعي يومي من exchangerate-api (مش لحظي)، والبترول من Yahoo عبر وسيط عام ومتأخر حوالي ربع ساعة. دي أسعار عامة، مش أسعار بروكر MT5 بتاعك ولا الـ bid/ask اللي بتتداول عليه. الصفحة بتوصف المؤشرات والمستويات والشروط، مش توصية بالشراء أو البيع، وأي صفقة ممكن تخسر.
 </div>
 <div class="updbar" id="updbar" hidden><span>في نسخة جديدة من الصفحة</span><button type="button" id="updbtn">تحديث</button></div>
-<script src="data.js?v=202612301745"></script>
+<script src="data.js?v=202612301756"></script>
 <script>const EMBED=window.EMBED;
 const INST=[
  {k:'gold',   y:'GC=F',     ar:'الذهب',              sub:'سبوت XAU/USD',   sym:'المستويات معدولة من الكومكس', dec:1, tz:'UTC', tzl:'GMT'},
@@ -383,8 +383,10 @@ function egyptCard(){
   const ft=(CLOSED&&EMBED.inst.usdegp&&EMBED.inst.usdegp.st)?EMBED.inst.usdegp.st:(_ft?cairoTime(new Date(_ft*1000)):'—');
   const _fs=(typeof FXE!=='undefined'&&FXE&&FXE.src)?FXE.src:u.src;
   const fsrc=_fs==='ref'?'سعر مرجعي يومي من exchangerate-api (احتياطي لما مفيش سعر بناء)':'سعر بناء الصفحة (Yahoo)، نفس اللي في التقرير';
-  return '<div class="egcard"><div class="eh"><div class="et">الذهب في مصر</div><div class="es">جنيه للجرام · بيتحدث مع الصفحة</div></div>'+
-   '<div class="eg">'+tiles+'</div>'+
+  const fw=EMBED.fxwarn;
+  const fwLine=fw?('<div class="src" style="color:#b3261e;background:#fdeeee;border-right:2px solid #b3261e;padding:6px 8px;border-radius:6px;margin-top:6px;line-height:1.6"><b>سعر الدولار مختلف بين المصادر:</b> سعر البناء <b>'+n(fw.build,2)+'</b> مقابل مرجع يومي <b>'+n(fw.ref,2)+'</b> ('+(fw.ref_src||'')+') — فرق '+((fw.diffpct>=0?'+':'')+n(fw.diffpct,2))+'٪. على المرجع: ٢٤ عيار <b>'+n(Math.round(spot/31.1035*fw.ref),0)+'</b> — محتاج تأكيد.</div>'):'';
+  return '<div class="egcard"><div class="eh"><div class="et">الذهب في مصر'+(fw?' <span style="color:#b3261e;font-size:13px">— محتاج تأكيد</span>':'')+'</div><div class="es">جنيه للجرام · بيتحدث مع الصفحة</div></div>'+
+   '<div class="eg">'+tiles+'</div>'+fwLine+
    '<div class="egcalc">الحساب: السبوت <b>'+n(spot,1)+'</b> دولار/أونصة (وقته <b>'+st+'</b> القاهرة) ÷ <b>31.1035</b> جرام × الدولار <b>'+n(fx,2)+'</b> جنيه — '+fsrc+'، وقته <b>'+ft+'</b> القاهرة.</div>'+
    '<div class="egnote">ده سعر المعدن محوّل بس: مش فيه مصنعية ولا دمغة ولا مكسب تاجر، وفي السوق المحلي الدولار بيتحسب أعلى شوية كمان، فسعر الجرام في المحلات هيبقى أعلى من الأرقام دي.</div>'+
    '<div class="src">'+(CLOSED?'السوق مقفول دلوقتي، فالأرقام دي آخر تداول متاح. ':'')+'السبوت بيتحدث مع الصفحة كل دقيقة، وسعر الدولار بيتحدث مع المصدر اللي مكتوب بوقته فوق. '+(_fs==='ref'?'سعر الدولار هنا مرجعي يومي، والتقرير بيستخدم سعر Yahoo، فممكن يفرق الجرام شوية بين الاتنين':'نفس سعر الدولار ده هو اللي في تقرير الـ PDF، فالجرام بيطلع واحد في الاتنين')+'.</div></div>';
@@ -590,8 +592,10 @@ function renderGold(){
      '<div class="src">'+chartNote+' + النقطة اللحظية من gold-api. الشارت تقديري مكافئ للسبوت، مش تاريخ سبوت مقاس.</div></div>';
 
   if(K){
-    h+='<div class="card"><div class="eh"><div class="et">الجرام في مصر</div><div class="es">جنيه للجرام · بيتحدث مع الصفحة</div></div>'+
-       '<div class="gk">'+gTiles(K)+'</div>'+
+    var _fw=EMBED.fxwarn;
+    var _fwHtml=_fw?('<div class="src" style="color:#b3261e;background:#fdeeee;border-right:2px solid #b3261e;padding:6px 8px;border-radius:6px;margin-top:6px;line-height:1.6"><b>سعر الدولار مختلف بين المصادر:</b> سعر البناء <b>'+n(_fw.build,2)+'</b> مقابل مرجع يومي <b>'+n(_fw.ref,2)+'</b> ('+(_fw.ref_src||'')+') — فرق '+((_fw.diffpct>=0?'+':'')+n(_fw.diffpct,2))+'٪. على المرجع: ٢٤ عيار <b>'+n(Math.round(px/31.1035*_fw.ref),0)+'</b> — محتاج تأكيد.</div>'):'';
+    h+='<div class="card"><div class="eh"><div class="et">الجرام في مصر'+(_fw?' <span style="color:#b3261e;font-size:13px">— محتاج تأكيد</span>':'')+'</div><div class="es">جنيه للجرام · بيتحدث مع الصفحة</div></div>'+
+       '<div class="gk">'+gTiles(K)+'</div>'+_fwHtml+
        '<div class="fxline">سعر الدولار '+(CLOSED&&EMBED.inst.usdegp&&EMBED.inst.usdegp.st?('آخر تحديث <b>'+EMBED.inst.usdegp.st+'</b> القاهرة (السوق مقفول) · نفس اللي في التقرير'):('محدّث <b>'+(FXE.t?cairoTime(new Date(FXE.t*1000)):'—')+'</b> القاهرة · '+(FXE.src==='ref'?'مرجعي يومي من exchangerate-api':'سعر بناء الصفحة (Yahoo)، نفس اللي في التقرير')))+'</div>'+
        '<div class="egcalc">الحساب: السبوت <b>'+n(px,1)+'</b> دولار/أونصة ÷ <b>31.1035</b> جرام × الدولار <b>'+n((FXE&&FXE.rate)?FXE.rate:0,2)+'</b> جنيه. التغيّر لكل عيار مقارنة بإغلاق الجلسة السابقة.</div>'+
        '<div class="egnote">ده سعر المعدن محوّل بس: مش فيه مصنعية ولا دمغة ولا مكسب تاجر، والدولار في السوق المحلي بيتحسب أعلى شوية كمان، فسعر الجرام في المحلات هيبقى أعلى من الأرقام دي.</div></div>';
