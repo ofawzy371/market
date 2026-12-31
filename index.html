@@ -180,7 +180,7 @@ main{padding:10px 12px 26px}
   <b>مهم:</b> مصادر الأرقام مكتوبة على كل كارت مع وقتها: الذهب سبوت لحظي من gold-api، والعملات سعر مرجعي يومي من exchangerate-api (مش لحظي)، والبترول من Yahoo عبر وسيط عام ومتأخر حوالي ربع ساعة. دي أسعار عامة، مش أسعار بروكر MT5 بتاعك ولا الـ bid/ask اللي بتتداول عليه. الصفحة بتوصف المؤشرات والمستويات والشروط، مش توصية بالشراء أو البيع، وأي صفقة ممكن تخسر.
 </div>
 <div class="updbar" id="updbar" hidden><span>في نسخة جديدة من الصفحة</span><button type="button" id="updbtn">تحديث</button></div>
-<script src="data.js?v=202612301756"></script>
+<script src="data.js?v=202612311748"></script>
 <script>const EMBED=window.EMBED;
 const INST=[
  {k:'gold',   y:'GC=F',     ar:'الذهب',              sub:'سبوت XAU/USD',   sym:'المستويات معدولة من الكومكس', dec:1, tz:'UTC', tzl:'GMT'},
@@ -214,7 +214,7 @@ let GOLD_RAW=null,GOLD_BASIS=null,GOLD_BT='';
 let FX={rates:null,t:null};
 const CLOSED=!!(EMBED.closed&&(!EMBED.closed_until||(Date.now()/1000)<EMBED.closed_until));
 let FXE=(function(){var e=(EMBED.inst.usdegp||{});return {rate:(e.px||null),t:(e.t||null),src:(e.px?'baked':'')}})();
-for(const it of INST){const e=EMBED.inst[it.k]||{};it.px=e.px;it.chg=e.chg;it.pv=(typeof e.pv==='number')?e.pv:null;it.hi=e.hi;it.lo=e.lo;it.t=e.t;it.c=e.c;it.sd=e.sd||'';it.base=(typeof e.pv==='number'&&e.pv>0)?e.pv:((e.c&&e.c.length)?e.c[e.c.length-1]:e.px);it.src=it.k==='gold'?'gold':(e.t?'yahoo':'');}
+for(const it of INST){const e=EMBED.inst[it.k]||{};it.px=e.px;it.chg=e.chg;it.pv=(typeof e.pv==='number')?e.pv:null;it.hi=e.hi;it.lo=e.lo;it.t=e.t;it.c=e.c;it.sd=e.sd||'';it.base=(typeof e.pv==='number'&&e.pv>0)?e.pv:((e.c&&e.c.length)?e.c[e.c.length-1]:e.px);it.src=it.k==='gold'?'gold':(e.t?'yahoo':'');it.roll=e.roll||0;}
 for(const it of INST){if(EMBED.prof&&EMBED.prof[it.k])H[it.k]=EMBED.prof[it.k];if(it.t&&it.t>newestTick)newestTick=it.t}
 let GOLD_HI=null,GOLD_LO=null;
 (function(){const g=INST[0],e=EMBED.inst.gold||{};GOLD_RAW=(g.c||[]).slice();GOLD_HI=g.hi;GOLD_LO=g.lo;GOLD_BASIS=(typeof e.b0==='number')?e.b0:null;GOLD_BT=e.bt||'';})();
@@ -361,11 +361,11 @@ function card(it){
     '<div class="l">الشرط: <b>'+lv.sell.cond+'</b>'+distTxt(px,lv.sell.lvl)+'</div><div class="i">يتبطل لو: '+lv.sell.inv+'</div></div>'
     :'<div class="box"><div class="l">بيانات المؤشرات مش مكتملة.</div></div>';
   return '<div class="card"><div class="top"><div><div class="name">'+it.ar+'</div><div class="sym">'+it.sub+' · '+(it.sym||it.y)+'</div></div>'+
-    '<div class="px"><div class="big">'+n(px,it.dec)+'</div><div class="chg '+(up?'up':'dn')+'">'+pc(ch)+'</div><div class="chgl">'+(it.src==='ref'?'مقارنة بآخر إغلاق متاح':'عن إغلاق آخر جلسة')+'</div></div></div>'+
+    '<div class="px"><div class="big">'+n(px,it.dec)+'</div><div class="chg '+(up?'up':'dn')+'">'+pc(ch)+(it.roll?' *':'')+'</div><div class="chgl">'+(it.roll?'العقد الأمامي اتغير النهاردة · ':'')+(it.src==='ref'?'مقارنة بآخر إغلاق متاح':'عن إغلاق آخر جلسة')+'</div></div></div>'+
     '<div class="meta">'+(it.k==='gold'?'':'<span class="chip">نطاق آخر جلسة <b>'+n(it.lo,it.dec)+' – '+n(it.hi,it.dec)+'</b></span>')+
     (lv?'<span class="chip">متوسط ٢٠٠ يوم <b>'+n(lv.s200,it.dec)+'</b></span>':'')+
     (lv?'<span class="chip">'+(px>lv.s200?'اتجاه صاعد':'اتجاه هابط')+'</span>':'')+rsi+
-    (inBusy?'<span class="chip hot">دلوقتي وقت نشاط</span>':'')+'</div>'+boxes+
+    (inBusy?'<span class="chip hot">دلوقتي وقت نشاط</span>':'')+'</div>'+(it.roll?'<div class="src" style="color:#b3261e;background:#fdeeee;border-right:2px solid #b3261e;padding:6px 8px;border-radius:6px;margin-top:6px;line-height:1.6">* التغير اليومي هنا مش حركة سوق: العقد الأمامي اتغير النهاردة (rollover)، فالمقارنة بين عقدين مختلفين. الرقم متسجلش كحركة.</div>':'')+boxes+
     '<div class="win"><b>أفضل وقت:</b> '+busy+' بتوقيت القاهرة · <b>أهدأ وقت:</b> '+quiet+' — مش وقت دخول</div>'+
     '<div class="src">'+srcTxt(it)+'</div></div>';
 }
