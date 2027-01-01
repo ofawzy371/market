@@ -134,6 +134,8 @@ main{padding:10px 12px 26px}
 .gax{display:flex;justify-content:space-between;gap:6px;font-size:9.5px;color:#7b8b9a;padding:2px 3px 4px;direction:ltr}
 .gax .gt{direction:rtl;color:#5b6b7a}
 @media (max-width:360px){.gk{grid-template-columns:repeat(3,1fr)}.gbig{font-size:28px}}
+.mktclosed{background:#fdeeee;border-bottom:2px solid #b3261e;color:#7a1b12;padding:9px 14px;font-size:12.5px;line-height:1.6;text-align:center}
+.mktclosed b{color:#b3261e}
 </style>
 </head>
 <body>
@@ -151,6 +153,7 @@ main{padding:10px 12px 26px}
   </div>
   <div class="tabs"><button type="button" id="tabM" class="on">السوق</button><button type="button" id="tabG">الذهب</button></div>
 </header>
+<div class="mktclosed" id="mktclosed" hidden></div>
 <div class="instbar" id="instbar" hidden><span>تقدر تثبّت الصفحة كتطبيق على الموبايل</span><button type="button" id="instbtn">تثبيت التطبيق</button></div>
 <div class="warn" id="warn"></div>
 <main id="app"><div class="loading">بجيب الأرقام…</div></main>
@@ -180,7 +183,7 @@ main{padding:10px 12px 26px}
   <b>مهم:</b> مصادر الأرقام مكتوبة على كل كارت مع وقتها: الذهب سبوت لحظي من gold-api، والعملات سعر مرجعي يومي من exchangerate-api (مش لحظي)، والبترول من Yahoo عبر وسيط عام ومتأخر حوالي ربع ساعة. دي أسعار عامة، مش أسعار بروكر MT5 بتاعك ولا الـ bid/ask اللي بتتداول عليه. الصفحة بتوصف المؤشرات والمستويات والشروط، مش توصية بالشراء أو البيع، وأي صفقة ممكن تخسر.
 </div>
 <div class="updbar" id="updbar" hidden><span>في نسخة جديدة من الصفحة</span><button type="button" id="updbtn">تحديث</button></div>
-<script src="data.js?v=202701010549"></script>
+<script src="data.js?v=202701010556"></script>
 <script>const EMBED=window.EMBED;
 const INST=[
  {k:'gold',   y:'GC=F',     ar:'الذهب',              sub:'سبوت XAU/USD',   sym:'المستويات معدولة من الكومكس', dec:1, tz:'UTC', tzl:'GMT'},
@@ -213,6 +216,24 @@ let H={},LIVE_OK=false,fails=0,busyLoad=false,histDay=EMBED.day,newestTick=0;
 let GOLD_RAW=null,GOLD_BASIS=null,GOLD_BT='';
 let FX={rates:null,t:null};
 const CLOSED=!!(EMBED.closed&&(!EMBED.closed_until||(Date.now()/1000)<EMBED.closed_until));
+function isClosed(){return !!(EMBED.closed&&(!EMBED.closed_until||(Date.now()/1000)<EMBED.closed_until))}
+function arWhen(ts){
+  try{
+    var p=new Intl.DateTimeFormat('en-GB',{timeZone:'Africa/Cairo',day:'2-digit',month:'2-digit',year:'numeric'}).format(new Date(ts*1000)).split('/');
+    var dd=+p[0],mm=+p[1],yy=+p[2];
+    var wd=new Date(Date.UTC(yy,mm-1,dd)).getUTCDay();
+    var W=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'][wd];
+    var M=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'][mm-1];
+    return W+' '+dd+' '+M;
+  }catch(e){return ''}
+}
+function updateMktClosed(){
+  var el=document.getElementById('mktclosed'); if(!el)return;
+  if(!isClosed()){el.hidden=true;el.innerHTML='';return;}
+  var until=EMBED.closed_until?arWhen(EMBED.closed_until):'';
+  el.innerHTML='<b>السوق مقفول</b> — آخر تداول '+(EMBED.closed_at||'—')+' القاهرة'+(until?('، ويفتح تاني '+until+' الساعة ١٢ بالليل'):'')+'. الأرقام اللي تحت آخر قيم متاحة، مش لحظية.';
+  el.hidden=false;
+}
 let FXE=(function(){var e=(EMBED.inst.usdegp||{});return {rate:(e.px||null),t:(e.t||null),src:(e.px?'baked':'')}})();
 for(const it of INST){const e=EMBED.inst[it.k]||{};it.px=e.px;it.chg=e.chg;it.pv=(typeof e.pv==='number')?e.pv:null;it.hi=e.hi;it.lo=e.lo;it.t=e.t;it.c=e.c;it.sd=e.sd||'';it.base=(typeof e.pv==='number'&&e.pv>0)?e.pv:((e.c&&e.c.length)?e.c[e.c.length-1]:e.px);it.src=it.k==='gold'?'gold':(e.t?'yahoo':'');it.roll=e.roll||0;}
 for(const it of INST){if(EMBED.prof&&EMBED.prof[it.k])H[it.k]=EMBED.prof[it.k];if(it.t&&it.t>newestTick)newestTick=it.t}
@@ -307,7 +328,7 @@ async function refresh(){
   if(ok===0){w.style.display='block';w.textContent='مش قادر أجيب تحديث دلوقتي. اللي تحت أرقام آخر بناء محفوظ'+(EMBED.built?' ('+EMBED.built+' القاهرة)':'')+'.';}
   else w.style.display='none';
   applyGoldBasis();
-  render();tickAge();
+  render();updateMktClosed();tickAge();
   if(typeof calcRun==='function')calcRun();
 }
 async function loadHist(){
@@ -435,6 +456,7 @@ function tickAge(){
   const gq=INST[0].t?Math.round(Date.now()/1000-INST[0].t):null;
   const fresh=gq!=null&&gq<5*60;
   dot.className='dot '+(fresh?'':(LIVE_OK?'partial':'bad'));
+  if(isClosed()){st.textContent='السوق مقفول';dot.className='dot off';updateMktClosed();return;}
   st.textContent=fresh?'أسعار محدثة':(LIVE_OK?'التحديث واقف دلوقتي':'مفيش اتصال بالمصدر');
 }
 /* ---------------- gold dashboard tab ---------------- */
@@ -649,7 +671,7 @@ function renderGold(){
     if(w){w.style.display='block';w.innerHTML='دي نسخة محفوظة على الموبايل. الأرقام والمستويات اللي تحت من آخر قراءة اتبنت'+(EMBED.built?' ('+EMBED.built+' بتوقيت القاهرة)':'')+'، ومصادرها مكتوبة على كل كارت. الأسعار الحية محتاجة نت — افتح النسخة الأونلاين عشان تتحدّث. الحاسبة تحت شغالة أوفلاين.';}
     return;
   }
-  refresh();
+  updateMktClosed();refresh();
   if(EMBED.day!==today())loadHist();
   setInterval(refresh,60000);
   setInterval(tickAge,1000);
